@@ -21,8 +21,10 @@ Ralph, 2026-11-25:
     input.
 - `tests/test_tube.py`: 10 tests. The bound contains every admissible trajectory and is attained; band-limited
   noise; instability detection; the circle.
-- `scripts/t028_ego_tube.py`: offline gains, validation against the nonlinear bicycle, H_c with the tube and its
-  variants. Results in `results/t028-tube/` (run.log, run_horizon.log, run_variants.log). About 10 minutes in total.
+- `scripts/t028_ego_tube.py`: offline gains; validation against the nonlinear bicycle (random, and worst-case:
+  the disturbance that attains the linear bound); H_c with the tube and its variants; the facts quoted in §5.
+  Results in `results/t028-tube/`. `run.log` is the full run (about 15 min). Its H_c sections used an earlier
+  additive margin and are superseded by `run_hc.log` (multiplicative margin).
 - Report: Section 5 rewritten (Theorem 5.2, tracking tube); all 25 exercises turned into in-text derivations;
   Appendix D removed; results, decisions (D6–D8), notation, parameters and code map updated.
 - `verification/Verification/Tube.lean`: the zonotope step and the attained extent (Theorem 5.2). Lean
@@ -42,19 +44,24 @@ Ralph, 2026-11-25:
   - actuation 0.0019 m⁻¹ (Simpore et al. 2026, HELLA, Toyota ratio);
   - the noise model, white or band-limited, is an assumption (D7).
 - **Tube:** exact for the linear model along the varying speed (a zonotope); 3–4 ms per plan.
-- **Validation:** the nonlinear bicycle stays inside on about 99 % of plans; at worst it exceeds by 0.027 m /
-  0.014 rad. That is covered by a linearisation margin of 0.03 m / 0.015 rad.
+- **Validation:**
+  - Random disturbances: the nonlinear bicycle exceeds the tube on about 1 % of plans, by up to 0.062 m.
+  - Worst case (the attaining disturbance of Theorem 5.2): it reaches up to 1.19× the lateral bound and 1.34×
+    the heading bound; on urban plans 1.15× and 1.34×. The largest absolute excesses, up to 0.40 m, are on the
+    highway clip.
+  - Hence a multiplicative linearisation margin, ×1.2 lateral and ×1.35 heading. It is measured, not proved.
 - **Along-track:** still the constant 0.2 m (D8).
 
 ## Acceptance criteria
 - [x] Unit tests pass (184 in the suite).
-- [x] Nonlinear validation on all plans; margin stated.
+- [x] Nonlinear validation on all plans, random and worst case; margin stated as measured, not proved.
 - [x] Report compiles, with no exercises, no undefined references, ASCII source.
 - [x] Lean builds; 22 audited theorems on the standard axioms only; no `sorry`.
 
 ## Outcome
-- **Median H_c (all plans), default tube** (pure pursuit k = 1.0 s, Xu steering, white noise at Reid's bounds):
-  1.00 s. Compare 1.25 s with T024's constant 0.389 m, and 1.60 s with no tube.
-- **Urban plans:** 0.75 s.
-- **What recovers 0.15–0.2 s of median:** a drifting (band-limited) localisation error, or Reid's 95 % bounds.
+- **Median H_c (all plans), default tube** (pure pursuit k = 1.0 s, Xu steering, white noise at Reid's bounds, with
+  the margin): 0.95 s. Compare 1.25 s with T024's constant 0.389 m, and 1.60 s with no tube.
+- **Urban plans:** 0.75 s, and 68 % of urban plans are below the 1.2 s front-camera inference time.
+- **What recovers 0.2–0.25 s of median:** a drifting (band-limited) localisation error, or Reid's 95 % bounds. Which
+  reading of Reid's bound applies is decision D7.
 - **Stability:** a short lookahead with delay (k = 0.46 s) is unstable; the offline table flags it.

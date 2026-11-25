@@ -33,7 +33,8 @@ closest to the rear axle, define
 \end{itemize}
 
 \paragraph{The path is defined by its positions, not its yaw.} The recorded heading of our plans differs from their
-direction of travel by up to $0.9^\circ$ (95th percentile per clip, 0.0--0.2$^\circ$ median). A controller following the
+direction of travel by up to $0.91^\circ$ (95th percentile of the absolute difference, per clip; the medians are within
+$\pm0.22^\circ$). A controller following the
 positions would see that difference as a curvature error of $2\cdot\text{bias}/L$. The path's heading $\psi(s)$ and
 curvature $\kappa_{\mathrm{ref}}(s)$ are therefore estimated from the plan's points, by a local quadratic least-squares fit
 over $\pm2$\,m of arc length. The fit uses a smooth (tricube) weight and is one-sided at the ends, so it changes
@@ -271,24 +272,35 @@ unstable: a short lookahead with a 0.2\,s delay oscillates.}
 \paragraph{Validation against the nonlinear bicycle.} The linear tube was checked against the nonlinear kinematic
 bicycle of~\eqref{eq:bicycle}. That simulation drives exact pure pursuit, the delayed and lagged actuator, and the
 localisation and actuation errors. It runs on all 1\,000 non-empty plans, for each stable controller and for both noise
-models, each with 20 random admissible disturbance sets. The simulated error stayed within the linear tube except on
-about 1\,\% of the plans. There it exceeded the tube by at most 0.027\,m laterally and 0.014\,rad in heading. This is the
-linearisation error (second-order terms and the Frenet geometry). It is covered by an explicit \textbf{linearisation
-margin} of 0.03\,m and 0.015\,rad, measured on the model itself, not fitted to the clips. Even on the worst plan the tube
-was at least 0.92 times the simulated peak, and typically 2--3 times.
+models. There were two tests:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \emph{Random disturbances} (20 admissible sets per plan): the simulated error exceeded the linear tube on about
+    1\,\% of plans, by up to 0.062\,m. Typically the tube was 2--3 times the simulated peak.
+  \item \emph{The worst-case disturbance.} Random draws rarely reach the worst case, so each plan was also driven by the
+    disturbance that attains the linear bound: every unknown at its bound, with the sign of its generator
+    (Theorem~\ref{thm:tube}), at the step where the bound peaks. Under it the nonlinear car typically reaches 95--99\,\%
+    of the linear bound (median over plans). At worst it reaches $1.19\times$ the lateral bound and $1.34\times$ the
+    heading bound; on urban plans, $1.15\times$ and $1.34\times$. The largest absolute excesses, up to 0.40\,m, are all on
+    the highway clip.
+\end{enumerate}
+The excess grows with the tube. Pure pursuit's correction weakens when the error is large against the lookahead: the
+goal is at distance $\sqrt{L^2+e^2}$, not $L$. It is covered by a multiplicative \textbf{linearisation margin} of
+$\times1.2$ on the lateral bound and $\times1.35$ on the heading bound. The margin is measured on the model under its own
+worst-case disturbance, not fitted to the clips. It is not a proof: a disturbance that is worst for the nonlinear model
+itself could do more, and a rigorous bound needs a nonlinear reachability analysis.
 
 \paragraph{The ego region used by $\Hc$.} With $\bar e_k$ and $\bar e_{\theta,k}$ from Theorem~\ref{thm:tube}, plus the
 linearisation margin, Lemma~\ref{lem:ego} gives the footprint at the plan's pose, enlarged by
 \begin{equation}\label{eq:ego-region}
-\underbrace{\rho_{\mathrm{lon}}+2R_F\sin\tfrac{\bar e_{\theta,k}+0.015}{2}}_{\text{along}}\qquad\text{and}\qquad
-\underbrace{\bar e_k+0.03+2R_F\sin\tfrac{\bar e_{\theta,k}+0.015}{2}}_{\text{across}} .
+\underbrace{\rho_{\mathrm{lon}}+2R_F\sin\tfrac{1.35\,\bar e_{\theta,k}}{2}}_{\text{along}}\qquad\text{and}\qquad
+\underbrace{1.2\,\bar e_k+2R_F\sin\tfrac{1.35\,\bar e_{\theta,k}}{2}}_{\text{across}} .
 \end{equation}
 The along-track error (speed tracking) is not modelled yet. It keeps the constant $\rho_{\mathrm{lon}}=0.2$\,m as an assumption;
 a longitudinal module, built the same way, is the natural next step.
 
-\paragraph{What the tube is worth.} On all plans, the median $\Hc$ is 1.00\,s with the default tube (pure pursuit
-$k=1.0$\,s, Xu steering, white noise at Reid's bounds), against 1.25\,s with the old constant 0.389\,m and 1.60\,s with no
-tube at all. The comparison across controllers and noise models is in Table~\ref{tab:tube-hc}.
+\paragraph{What the tube is worth.} On all plans, the median $\Hc$ is 0.95\,s with the default tube (pure pursuit
+$k=1.0$\,s, Xu steering, white noise at Reid's bounds, with the margin), against 1.25\,s with the old constant 0.389\,m
+and 1.60\,s with no tube at all. The comparison across controllers and noise models is in Table~\ref{tab:tube-hc}.
 
 \paragraph{When the real system is known.} Each module is replaced independently:
 \begin{itemize}[leftmargin=*,nosep]

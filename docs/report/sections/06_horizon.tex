@@ -23,8 +23,9 @@ known object may occupy, behaving as assumed.
 
 \subsection{What it guarantees}
 \begin{theorem}[The guarantee of $\Hc$]\label{thm:hc}
-Assume that the ego's tracking errors stay within its tube (Theorem~\ref{thm:tube} with the linearisation margin, and
-$\rho_{\mathrm{lon}}$ along the track), and that every
+Assume that the ego's tracking errors stay within its tube: Theorem~\ref{thm:tube} for the linear model, plus the
+linearisation margin of Section~\ref{sec:tube} (measured against the nonlinear model under its worst-case disturbances,
+not proved), and $\rho_{\mathrm{lon}}$ along the track. Assume also that every
 object $k\in\Kset'(t)$ satisfies the assumptions behind its region (foreseeable set). Then for every
 $\tau\in[0,\Hc)$ the ego's body touches no object of $\Kset'(t)$.
 \end{theorem}

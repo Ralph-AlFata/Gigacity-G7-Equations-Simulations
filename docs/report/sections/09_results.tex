@@ -3,7 +3,7 @@
 All results use the recorded stand-in plans, offline poses, five clips, one plan per tick: 1\,005 plans. They answer
 question A only. ``Foreseeable'' means lane-following vehicles with the RSS lateral response, $\eps_\psi=0.05$\,rad
 and Assumption~\ref{ass:a2}. The default ego tube is the one of Section~\ref{sec:tube}: pure pursuit $k=1.0$\,s, Xu
-steering, white localisation noise at Reid's bounds, with the linearisation margin.
+steering, white localisation noise at Reid's bounds, with the linearisation margin ($\times1.2$, $\times1.35$).
 
 \subsection{Why the baseline gives $H=0$}
 The baseline gives $H=0$ for 52\% of the plans: 521 of 1\,005, in the T014 runner's run and in the T024 prototype
@@ -28,11 +28,11 @@ $H$ 0.72\,s $\to$ 0.85\,s), because $H=0$ is decided at $\tau=0$, where the grow
 Variant & $\Hc=0$ & median & mean & below 2.0\,s & below 1.2\,s \\
 \midrule
 baseline (PDF disks) & 52\% & 0.00 & 0.72 & 87\% & 75\% \\
-\textbf{revised, foreseeable, derived ego tube} & \textbf{4\%} & \textbf{1.00} & \textbf{1.24} & \textbf{75\%} & \textbf{55\%} \\
-\quad lane map ($\eps_\psi=0$) & 3\% & 1.25 & 1.41 & 71\% & 48\% \\
-\quad option Y (stopped vehicles yield) & 4\% & 1.15 & 1.41 & 68\% & 51\% \\
-\quad lane map and option Y & 3\% & 1.35 & 1.54 & 64\% & 45\% \\
-revised, physical set & 6\% & 0.55 & 0.73 & 99\% & 74\% \\
+\textbf{revised, foreseeable, derived ego tube} & \textbf{4\%} & \textbf{0.95} & \textbf{1.21} & \textbf{76\%} & \textbf{57\%} \\
+\quad lane map ($\eps_\psi=0$) & 3\% & 1.05 & 1.35 & 73\% & 54\% \\
+\quad option Y (stopped vehicles yield) & 4\% & 1.10 & 1.38 & 70\% & 52\% \\
+\quad lane map and option Y & 3\% & 1.15 & 1.49 & 65\% & 50\% \\
+revised, physical set & 5\% & 0.55 & 0.73 & 99\% & 74\% \\
 \midrule
 \multicolumn{6}{l}{\emph{For comparison, other ego tubes (foreseeable set)}} \\
 \quad constant $\rho=0.389$\,m (T024 placeholder) & 6\% & 1.25 & 1.43 & 70\% & 46\% \\
@@ -41,16 +41,16 @@ revised, physical set & 6\% & 0.55 & 0.73 & 99\% & 74\% \\
 \end{tabular}
 \caption{$\Hc$ in seconds on all 1\,005 plans. ``Below 2.0\,s / 1.2\,s'': below the inference time with four cameras
 / the front camera only. Sources: \texttt{t028\_ego\_tube.py} (parts ``variants'' and ``horizon'') and, for the baseline,
-\texttt{t026\_report\_numbers.py}; 0.05\,s grid.}
+\texttt{t026\_report\_numbers.py}; 0.05\,s grid. Final run: \texttt{results/t028-tube/run\_hc.log}.}
 \label{tab:hc}
 \end{table}
 
 \paragraph{Reading the table.}
 \begin{itemize}[leftmargin=*]
-  \item \textbf{Boxes fix the geometry.} $\Hc=0$ drops from 52\% to 4\%, and the median rises from 0 to 1.00\,s.
-  \item \textbf{The derived tube costs 0.25\,s of median} against the constant placeholder. That is the price of the
-    worst-case localisation error, which at Reid's 0.29\,m bound dominates the tube (Table~\ref{tab:inv}). A perfect
-    ego would gain 0.6\,s.
+  \item \textbf{Boxes fix the geometry.} $\Hc=0$ drops from 52\% to 4\%, and the median rises from 0 to 0.95\,s.
+  \item \textbf{The derived tube costs 0.3\,s of median} against the constant placeholder. That is the price of the
+    worst-case localisation error, which at Reid's 0.29\,m bound dominates the tube (Table~\ref{tab:inv}), and of the
+    linearisation margin. A perfect ego would gain 0.65\,s.
   \item \textbf{The remaining $\Hc=0$ plans} are known artefacts or genuine:
     \begin{itemize}[nosep]
       \item the ego labelled as an object in clip \texttt{23958e60} (ticks 2--9);
@@ -59,9 +59,9 @@ revised, physical set & 6\% & 0.55 & 0.73 & 99\% & 74\% \\
         creeping 0.7--1.2\,m alongside.
     \end{itemize}
   \item \textbf{What lengthens $\Hc$ further} are choices, not fitted numbers: a lane map, option Y, a better
-    controller or localisation (the tube). Together, a lane map and option Y bring the median to 1.35\,s.
-  \item \textbf{Against the inference time:} with the default, 75\% of plans have $\Hc$ below 2.0\,s and 55\% below
-    1.2\,s. Whether that is a problem depends on how the scheduler and the safety layer use it; it is the number
+    controller or localisation (the tube). Together, a lane map and option Y bring the median to 1.15\,s.
+  \item \textbf{Against the inference time:} with the default, 76\% of plans have $\Hc$ below 2.0\,s and 57\% below
+    1.2\,s (urban plans: 86\% and 68\%). Whether that is a problem depends on how the scheduler and the safety layer use it; it is the number
     question A was asked for.
 \end{itemize}
 
@@ -76,27 +76,27 @@ revised, physical set & 6\% & 0.55 & 0.73 & 99\% & 74\% \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 Ego tube & median $\Hc$ & sideways tube & median $\Hc$ & sideways tube \\
 \midrule
-PP $k=1.0$\,s, Xu; white (default) & 1.00 & 1.83\,m & 0.75 & 1.76\,m \\
-PP $k=1.0$\,s, Xu; band-limited 1\,s & 1.15 & 1.11\,m & 0.95 & 1.08\,m \\
-PP $k=1.0$\,s, Xu; band-limited 5\,s & 1.20 & 0.80\,m & 1.00 & 0.78\,m \\
-PP $k=1.0$\,s, Xu; white, Reid's 95\,\% bounds & 1.20 & 0.86\,m & 1.10 & 0.82\,m \\
-MIT Talos; white & 1.10 & 1.13\,m & 0.90 & 1.02\,m \\
-Autoware; white & 1.10 & 1.25\,m & 0.93 & 1.19\,m \\
-PP $k=0.46$\,s, Xu (unstable) & 0.90 & 53.9\,m & 0.60 & 24.2\,m \\
+PP $k=1.0$\,s, Xu; white (default) & 0.95 & 2.21\,m & 0.75 & 2.12\,m \\
+PP $k=1.0$\,s, Xu; band-limited 1\,s & 1.15 & 1.30\,m & 0.90 & 1.26\,m \\
+PP $k=1.0$\,s, Xu; band-limited 5\,s & 1.20 & 0.89\,m & 1.00 & 0.86\,m \\
+PP $k=1.0$\,s, Xu; white, Reid's 95\,\% bounds & 1.20 & 0.99\,m & 1.10 & 0.94\,m \\
+MIT Talos; white & 1.05 & 1.33\,m & 0.85 & 1.19\,m \\
+Autoware; white & 1.10 & 1.46\,m & 0.90 & 1.39\,m \\
+PP $k=0.46$\,s, Xu (unstable) & 0.80 & 63.1\,m & 0.60 & 27.4\,m \\
 \midrule
 constant $\rho=0.389$\,m (T024) & 1.25 & 0.39\,m & 1.15 & 0.39\,m \\
 no tube & 1.60 & 0 & 1.50 & 0 \\
 \bottomrule
 \end{tabular}
 \caption{$\Hc$ [s] with the derived ego tube, by controller and localisation model (\texttt{t028\_ego\_tube.py}, part
-``horizon''). ``Sideways tube'': the across-track enlargement of~\eqref{eq:ego-region} at its largest over the plan,
-median over plans. Computing the tube takes 3--4\,ms per plan.}
+``horizon'', with the linearisation margin). ``Sideways tube'': the across-track enlargement of~\eqref{eq:ego-region} at
+its largest over the plan, median over plans. Computing the tube takes 3--4\,ms per plan.}
 \label{tab:tube-hc}
 \end{table}
 
 The tube is set by two things that are not yet known: the localisation system (its bound and how its error evolves)
 and the controller. The worst-case model, with Reid's requirement and an error that may jump at every step, gives the
-most conservative number. A localisation error that drifts (band-limited), or a tighter bound, recovers 0.15--0.2\,s of
+most conservative number. A localisation error that drifts (band-limited), or a tighter bound, recovers 0.2--0.25\,s of
 median. Urban plans have shorter horizons than the highway clip throughout.
 
 \subsection{Four hand-made scenes}

@@ -141,14 +141,19 @@ class TubeModel:
         return A, En, Ew
 
     # -------------------------------------------------------- the tube along a plan
-    def tube(self, v: np.ndarray, w_ref: np.ndarray | None = None, x0: np.ndarray | None = None) -> dict:
+    def tube(self, v: np.ndarray, w_ref: np.ndarray | None = None, x0: np.ndarray | None = None,
+             keep_generators: bool = False) -> dict:
         """Bounds on |e| and |e_θ| at every step k = 0..K of a plan with speeds v[0..K−1] (one per step).
 
         `w_ref`: the plan's known curvature input per step (default 0). `x0`: what is measured at receipt
         (default 0): the error (e, e_θ, κ̃) and the commands in flight, which the car knows because it sent
         them. Uncertain at receipt: the true pose, by the localisation error (true error = measured − n),
         and the true curvature, by the actuation bound.
-        Returns nominal (known part) and bound (nominal + worst case), for e and e_θ."""
+        Returns nominal (known part) and bound (nominal + worst case), for e and e_θ. With
+        `keep_generators`, also the rows of the generator matrix for e and e_θ at every step ("generators",
+        a list of (2, m_k) arrays). Column order: the 3 initial unknowns (pose error n0_e, n0_θ, curvature),
+        then per step k the localisation inputs ξ_e,k, ξ_θ,k and the actuation error w_a,k. The signs of a row
+        give the disturbance that attains the bound (Theorem 5.2)."""
         v = np.asarray(v, float)
         K = len(v)
         w_ref = np.zeros(K) if w_ref is None else np.asarray(w_ref, float)
@@ -169,13 +174,19 @@ class TubeModel:
         bnd = np.zeros((K + 1, 2))
         nom[0] = X[:2]
         bnd[0] = np.abs(X[:2]) + np.abs(G[:2]).sum(axis=1)
+        gens = [G[:2].copy()] if keep_generators else None
         for k in range(K):
             A, En, Ew = self.step(v[k])
             X = A @ X + Ew * w_ref[k]
             G = np.hstack([A @ G, En @ Nbox, (Ew * d.w_a)[:, None]])
             nom[k + 1] = X[:2]
             bnd[k + 1] = np.abs(X[:2]) + np.abs(G[:2]).sum(axis=1)
-        return {"e_nominal": nom[:, 0], "theta_nominal": nom[:, 1], "e_bound": bnd[:, 0], "theta_bound": bnd[:, 1]}
+            if keep_generators:
+                gens.append(G[:2].copy())
+        out = {"e_nominal": nom[:, 0], "theta_nominal": nom[:, 1], "e_bound": bnd[:, 0], "theta_bound": bnd[:, 1]}
+        if keep_generators:
+            out["generators"] = gens
+        return out
 
     # -------------------------------------------------------- offline: frozen-speed gains
     def gain_table(self, speeds: np.ndarray, tol: float = 1e-10, max_steps: int = 200_000) -> list[dict]:
