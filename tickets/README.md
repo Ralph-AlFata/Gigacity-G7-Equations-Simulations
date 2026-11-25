@@ -82,3 +82,4 @@ checklist item inside the ticket, not a nested folder.
 | T024 | Spike | A revised derivation of H | E03 | review | T009, T013, T014, T023 |
 | T025 | Spike | Tracker (pure-pursuit) models for the ego tube and other drivers | E03 | review | T024 |
 | T026 | Task | Report from first principles (docs/report) | E03 | review | T024, T025 |
+| T027 | Task | Lean proofs of the report's mathematics (verification/) | E03 | review | T026 |

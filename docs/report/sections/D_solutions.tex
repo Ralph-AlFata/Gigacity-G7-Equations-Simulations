@@ -80,8 +80,12 @@ $\frac12\cdot0.2\cdot2^2=0.4$\,m. Braking at 0.8\,m/s$^2$ takes 0.5\,s and $0.4^
 over 2.5\,s.
 
 \paragraph{Exercise~\ref{ex:curv-cap}.} The heading after arc length $s$ differs from the initial one by at most
-$\kappa_{\max}s$, so the offset is $y(S)=\int_0^S\sin\varphi(s)\,ds\le\int_0^S\sin(\kappa_{\max}s)\,ds=(1-\cos\kappa_{\max}S)/\kappa_{\max}$
-(for $\kappa_{\max}S\le\pi$), and $1-\cos x\le x^2/2$. Checkpoint: $0.2\cdot1^2/2=0.1$\,m.
+$\kappa_{\max}s$, so the offset is $y(S)=\int_0^S\sin\varphi(s)\,ds$ with $|\sin\varphi(s)|\le|\varphi(s)|\le\kappa_{\max}s$,
+hence $|y(S)|\le\kappa_{\max}S^2/2$, for every $S$. While $\kappa_{\max}s\le\pi/2$, $\sin$ is increasing, so
+$|\sin\varphi(s)|\le\sin(\kappa_{\max}s)$ and $|y(S)|\le\int_0^S\sin(\kappa_{\max}s)\,ds=(1-\cos\kappa_{\max}S)/\kappa_{\max}$.
+Beyond $\pi/2$ this fails: a path that turns a quarter circle and then drives straight sideways gains 1\,m of offset per
+metre, more than the circle, which is already turning back. (An earlier version of this solution claimed the tighter
+bound up to $\pi$; the Lean proof, \texttt{curvature\_cap\_tight}, needs $\pi/2$.) Checkpoint: $0.2\cdot1^2/2=0.1$\,m.
 
 \paragraph{Exercise~\ref{ex:lambda}.} At $\tau=0$: $S^+=0$, $D=\mu=0.1$, $w'(0.05)=0.981$, $\eps_p=0.3$: 1.381\,m. At
 $\tau=1$: $S^+=10.5+\frac12\cdot3.5=12.25$\,m, $\sin(0.05)\cdot12.25=0.612$; $\int_0^1\nu=0.1$ (the curvature cap

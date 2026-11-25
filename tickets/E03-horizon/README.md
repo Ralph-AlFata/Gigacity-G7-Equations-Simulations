@@ -115,3 +115,4 @@ comparable with Alpamayo's.
 | T024 | Spike | A revised derivation of H | review |
 | T025 | Spike | Tracker (pure-pursuit) models for the ego tube and other drivers | review |
 | T026 | Task | Report from first principles (docs/report) | review |
+| T027 | Task | Lean proofs of the report's mathematics (verification/) | review |
