@@ -5,16 +5,18 @@ without interruption.
 
 \subsection{Headings and the chord identity}
 Write $h(\theta)=(\cos\theta,\sin\theta)$ for the unit vector with heading $\theta$, and $R(\theta)$ for the
-rotation by $\theta$ (Eq.~\eqref{eq:frame}). Two facts are used again and again.
+rotation by $\theta$ (Eq.~\eqref{eq:frame}).
 
-\begin{exercise}[Chord identity]\label{ex:chord}
-Show that $\|h(a)-h(b)\|=2\,|\sin\frac{a-b}{2}|$, and more generally that rotating any vector $r$ by an angle
-$\phi$ moves its tip by $\|(R(\phi)-I)\,r\|=2\,|\sin\frac{\phi}{2}|\,\|r\|$.
-\checkpoint{for $\phi=0.05$\,rad the factor $2\sin(\phi/2)$ is $0.0500$: a heading error of 0.05\,rad moves a
-point 1\,m from the pivot by 5\,cm.}
-\end{exercise}
-
-For small angles $2\sin(\phi/2)\approx\phi$: an angle error, times a lever arm, is a position error.
+\begin{lemma}[Chord identity]\label{lem:chord}
+$\|h(a)-h(b)\|=2\,|\sin\frac{a-b}{2}|$. Consequently, rotating a vector $r$ by an angle $\phi$ moves its tip by
+$\|(R(\phi)-I)\,r\|=2\,|\sin\frac{\phi}{2}|\,\|r\|$.
+\end{lemma}
+\begin{proof}
+$\|h(a)-h(b)\|^2=(\cos a-\cos b)^2+(\sin a-\sin b)^2=2-2\cos(a-b)=4\sin^2\frac{a-b}{2}$. A vector $r=\|r\|h(\beta)$
+rotated by $\phi$ is $\|r\|h(\beta+\phi)$, so $\|R(\phi)r-r\|=\|r\|\,\|h(\beta+\phi)-h(\beta)\|$.
+\end{proof}
+For small angles $2\sin(\phi/2)\approx\phi$ (for $\phi=0.05$\,rad the factor is 0.0500): an angle error times a lever
+arm is a position error.
 
 \subsection{Sets}
 \begin{itemize}[leftmargin=*]
@@ -31,10 +33,11 @@ For compact $A,B\subset\R^2$ and $a,b\ge0$: $(A\oplus\Disk_a)\cap(B\oplus\Disk_b
 $\dist(A,B)>a+b$.
 \end{lemma}
 
-\begin{exercise}\label{ex:inflate}
-Prove Lemma~\ref{lem:inflate}. (Write a common point as $x+u=y+v$ with $x\in A$, $y\in B$, $\|u\|\le a$,
-$\|v\|\le b$.)
-\end{exercise}
+\begin{proof}
+If the sets share a point $x+u=y+v$ ($x\in A$, $y\in B$, $\|u\|\le a$, $\|v\|\le b$), then $\|x-y\|=\|v-u\|\le a+b$,
+so $\dist(A,B)\le a+b$. Conversely, if $\dist(A,B)\le a+b$, take $x\in A$, $y\in B$ attaining it (the sets are
+compact), set $d=y-x$, $u=\frac{a}{a+b}d$ and $v=-\frac{b}{a+b}d$; then $\|u\|\le a$, $\|v\|\le b$ and $x+u=y+v$.
+\end{proof}
 
 So inflating both sets is the same as asking for a margin between the originals: margins add. This is why every
 uncertainty in this report ends up as a number of metres added to a gap.
@@ -60,12 +63,9 @@ $\max(|x|-a,0)^2+\max(|y|-b,0)^2\le r^2$.
 
 Both tests are a handful of arithmetic operations per pair, so they can be run for every object at every time step.
 
-\begin{exercise}\label{ex:sat}
-Two cars side by side, both heading along $+x$: rectangle 1 centred at $(1.312,0)$ with half-dimensions
-$(2.344,0.9995)$, rectangle 2 centred at $(1.312,3.5)$ with $(1.945,0.885)$. Which axis separates them, and by how
-much?
-\checkpoint{the $y$ axis: $3.5-(0.9995+0.885)=1.6155$\,m of gap.}
-\end{exercise}
+For example, the ego (centre $(1.312,0)$, half-dimensions $2.344\times0.9995$) and a $3.89\times1.77$\,m car abreast in
+the next lane (centre $(1.312,3.5)$, half-dimensions $1.945\times0.885$), both heading along $+x$, are separated along
+the $y$ axis by $3.5-(0.9995+0.885)=1.6155$\,m.
 
 \subsection{A rectangle that may rotate}
 If we know a box's heading only to within $\pm\bar\phi$, we need one rectangle with the nominal axes that contains
@@ -81,24 +81,25 @@ w'(\bar\phi)=\begin{cases}w\cos\bar\phi+\ell\sin\bar\phi & \bar\phi<\arctan(\ell
 \]
 \end{lemma}
 
-\begin{exercise}\label{ex:rot}
-Prove Lemma~\ref{lem:rot}: compute the extent of the rotated rectangle along the original long axis,
-$h_u(\phi)=\ell|\cos\phi|+w|\sin\phi|$, write it as $\sqrt{\ell^2+w^2}\cos(|\phi|-\arctan(w/\ell))$, and find where
-it is largest. Do the same across.
-\checkpoint{a $3.89\times1.77$\,m car ($\ell=1.945$, $w=0.885$) with $\bar\phi=0.05$\,rad: $w'=0.981$\,m, almost
-10\,cm wider than its true half-width.}
-\end{exercise}
+\begin{proof}
+For $|\phi|\le\pi/2$ the rotated rectangle extends $h_u=\ell\cos|\phi|+w\sin|\phi|$ along the original long axis.
+With $\gamma=\arctan(w/\ell)$ this is $\sqrt{\ell^2+w^2}\cos(|\phi|-\gamma)$, increasing up to $|\phi|=\gamma$ and
+decreasing after, so its maximum over $|\phi|\le\bar\phi$ is the value at $\bar\phi$ if $\bar\phi<\gamma$ and
+$\sqrt{\ell^2+w^2}$ otherwise. Across, $h_n=w\cos|\phi|+\ell\sin|\phi|=\sqrt{\ell^2+w^2}\sin(|\phi|+\gamma)$, increasing up
+to $|\phi|=\pi/2-\gamma=\arctan(\ell/w)$. A set whose projections on both axes are bounded lies in the corresponding
+rectangle.
+\end{proof}
+For a $3.89\times1.77$\,m car ($\ell=1.945$, $w=0.885$) and $\bar\phi=0.05$\,rad: $w'=0.885\cos0.05+1.945\sin0.05=0.981$\,m,
+almost 10\,cm wider than the car's true half-width.
 
 \subsection{Disk or box?}\label{sec:disk-or-box}
 The baseline represents the ego and each object by a disk. A disk around the ego's rear axle must reach the
-farthest corner of the footprint:
-
-\begin{exercise}\label{ex:RF}
-Show that the smallest disk centred on the rear axle that covers $F_e$ has radius
-$R_F=\max_{r\in F_e}\|r\|=\sqrt{3.656^2+0.9995^2}$.
-\checkpoint{$R_F=3.790$\,m. Its area is 45.1\,m$^2$, 4.8 times the footprint's 9.4\,m$^2$; sideways it reaches
-3.79\,m, where the car reaches 1.00\,m.}
-\end{exercise}
+farthest point of the footprint. The norm is convex, so on a rectangle its maximum is at a corner:
+\begin{equation}\label{eq:RF}
+R_F=\max_{r\in F_e}\|r\|=\sqrt{3.656^2+0.9995^2}=3.790\ \text{m}
+\end{equation}
+(the rear corners are only 1.437\,m away). The disk's area is 45.1\,m$^2$, 4.8 times the footprint's 9.4\,m$^2$;
+sideways it reaches 3.79\,m, where the car reaches 1.00\,m.
 
 Figure~\ref{fig:disks} shows what this does to a car in the next lane: the boxes are 1.6\,m apart, the disks
 overlap by metres.

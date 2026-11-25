@@ -30,11 +30,15 @@ The output is a table of \emph{assumption violation rates}, each with a confiden
 often, it is revised \emph{for a reason that generalises}: a better source, a structural change (a lane map, option
 T near intersections) or a perception requirement. It is never shrunk or widened until our five clips pass.
 
-\begin{exercise}[The rule of three]\label{ex:three}
-Suppose an event has probability $p$ per independent trial, and none occurs in $n$ trials. Show that the 95\% upper
-confidence bound on $p$ solves $(1-p)^n=0.05$, and that $p\approx-\ln(0.05)/n\approx3/n$.
-\checkpoint{$n=100$ independent plans with no violation only shows $p\lesssim3\%$.}
-\end{exercise}
+\begin{lemma}[Rule of three]\label{lem:three}
+If an event has probability $p$ per independent trial and none occurs in $n$ trials, the 95\% upper confidence bound
+on $p$ solves $(1-p)^n=0.05$; it is approximately $-\ln(0.05)/n\approx3/n$, and $pn\ge3$ implies $(1-p)^n<0.05$.
+\end{lemma}
+\begin{proof}
+The probability of no event in $n$ trials is $(1-p)^n\le e^{-pn}$; it falls to 0.05 at $p\approx\ln(20)/n=2.996/n$, and
+$e^{-3}<0.05$ because $e^3>20$.
+\end{proof}
+With $n=100$ independent plans and no violation, all one can say is $p\lesssim3\%$.
 
 Consecutive plans of one clip are strongly correlated, so $n$ counts clips or well-separated plans, not ticks.
 Five clips can show that an assumption fails often; they cannot show that it fails rarely.

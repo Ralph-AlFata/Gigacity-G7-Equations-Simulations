@@ -48,11 +48,8 @@ x=p+R(\theta)\,r,\qquad R(\theta)=\begin{pmatrix}\cos\theta&-\sin\theta\\ \sin\t
 in the world frame. The same formula places an Alpamayo plan (given in the rig frame at its decision time) into the
 scene.
 
-\begin{exercise}\label{ex:frame}
-The car's rear axle is at $p=(10,5)$\,m with heading $\theta=90^\circ$. Where in the world is a point 2\,m straight
-ahead of the rear axle, $r=(2,0)$? Where is the front-left corner of the footprint?
-\checkpoint{$(10,7)$; front-left corner at $(10-0.9995,\ 5+3.656)=(9.0005,\ 8.656)$.}
-\end{exercise}
+For example, with the rear axle at $p=(10,5)$\,m and heading $\theta=90^\circ$, the front-left corner of the footprint,
+$r=(3.656,0.9995)$, is at $p+R(\theta)r=(10-0.9995,\ 5+3.656)=(9.0005,\ 8.656)$.
 
 \paragraph{Two sources of the car's own motion.} The dataset gives the car's pose twice: \texttt{egomotion} (online,
 what the car knew while driving) and \texttt{egomotion.offline} (refined afterwards). Ticket T004 found that the
@@ -94,12 +91,14 @@ real labels: 0.47\,m/s near the car, 0.61 at mid range and 0.72 far away (95th p
 the same way is too noisy to use (1.6--2.4\,m/s$^2$, as large as real braking), so the equations never use a
 measured object acceleration; they use bounds instead.
 
-\begin{exercise}\label{ex:backdiff}
-Suppose each labelled position is within $\delta$ of the truth, and the object moves at constant velocity $w$.
-Show that $\|\hat w-w\|\le2\delta/\Delta t$. How large is this for $\delta=3$\,cm at 10\,Hz?
-\checkpoint{0.6\,m/s: the same size as T009's measured 0.47--0.72\,m/s. Differencing at a high rate amplifies
-small position noise.}
-\end{exercise}
+\paragraph{Why the velocity estimate is noisy.} Write the two labelled positions as $c(t)+d_1$ and
+$c(t-\Delta t)+d_0$, with label errors $\|d_i\|\le\delta$. For an object moving at constant velocity $w$,
+$\hat w=w+(d_1-d_0)/\Delta t$, so
+\begin{equation}\label{eq:backdiff}
+\|\hat w-w\|\le\frac{2\delta}{\Delta t}.
+\end{equation}
+At 10\,Hz a label error of only $\delta=3$\,cm gives up to 0.6\,m/s: the size T009 measured. Differencing at a high
+rate amplifies small position noise.
 
 \paragraph{The known objects.} At tick $t$ the car knows the set
 \[

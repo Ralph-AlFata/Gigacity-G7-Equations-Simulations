@@ -116,3 +116,4 @@ comparable with Alpamayo's.
 | T025 | Spike | Tracker (pure-pursuit) models for the ego tube and other drivers | review |
 | T026 | Task | Report from first principles (docs/report) | review |
 | T027 | Task | Lean proofs of the report's mathematics (verification/) | review |
+| T028 | Task | The ego's tracking tube, derived (closed loop); formal report | review |

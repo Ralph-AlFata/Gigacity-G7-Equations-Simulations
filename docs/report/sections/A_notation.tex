@@ -14,8 +14,16 @@ $p$, $\theta$, $v$, $\delta$, $\kappa$ & ego rear-axle position, heading, speed,
 $W$ & wheelbase, 2.730\,m \\
 $F_e$, $R_F$ & ego footprint about the rear axle, $[-1.032,3.656]\times[-0.9995,0.9995]$\,m; its farthest point, 3.790\,m \\
 $\pref,\ \psiref,\ \vref$ & the plan: rear-axle position, heading, speed \\
-$e_p,\ e_\theta,\ e_v$ & tracking errors $p-\pref$, $\theta-\psiref$, $v-\vref$ \\
-$\rho_p$, $\bar e_\theta$, $\rho$ & ego position tube, heading bound, and the body allowance $\rho_p+2R_F\sin(\bar e_\theta/2)$ \\
+$e_p,\ e_v$ & the baseline's position and speed errors $p-\pref$, $v-\vref$ \\
+$e,\ e_\theta,\ \tilde\kappa,\ e_s$ & lateral, heading, curvature and along-track errors against the plan's path \\
+$\psi(s)$, $\kappa_{\mathrm{ref}}(s)$ & the path's direction of travel and curvature (from its positions) \\
+$\rho_p$, $\bar e_\theta$, $\rho$ & constant position and heading bounds, and the body allowance $\rho_p+2R_F\sin(\bar e_\theta/2)$ (T024) \\
+$\bar e_k$, $\bar e_{\theta,k}$, $\rho_{\mathrm{lon}}$ & the derived tube at step $k$ (Theorem~\ref{thm:tube}); the along-track allowance \\
+$u$, $u_{\mathrm{ff}}$, $k_e$, $k_\theta$ & curvature command, its feed-forward, the feedback gains \\
+$T_d$, $T_a$ & steering delay and lag time constant \\
+$n_e$, $n_\theta$, $w_a$, $T_n$ & localisation errors, actuation error, noise time constant \\
+$w_{\mathrm{ref}}$ & the plan's known curvature input~\eqref{eq:wref} \\
+$X_k$, $A_k$, $G_k$, $\Delta t$ & tube state, its transition, the zonotope generators, the step (0.05\,s) \\
 $\Ego(\tau)$ & region the ego may occupy \\
 $L$, $k$ & pure-pursuit lookahead, and its gain ($L=k\,v$, clamped) \\
 $\Kset(t)$, $\Kset'(t)$ & known objects at $t$; the same without followers \\

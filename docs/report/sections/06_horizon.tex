@@ -2,7 +2,7 @@
 \section{The horizon $\Hc$}\label{sec:horizon}
 
 \subsection{Definition}
-We now have both regions: the ego's, $\Ego(\tau)$ (Eq.~\eqref{eq:ego-region}), and each known object's,
+We now have both regions: the ego's, $\Ego(\tau)$ (the footprint enlarged by the tube,~\eqref{eq:ego-region}), and each known object's,
 $\Ohat_k(\tau)$ (Section~\ref{sec:objects}). One more rule decides which objects count.
 
 \begin{assumption}[Followers keep their distance]\label{ass:a2}
@@ -23,7 +23,8 @@ known object may occupy, behaving as assumed.
 
 \subsection{What it guarantees}
 \begin{theorem}[The guarantee of $\Hc$]\label{thm:hc}
-Assume that the ego's tracking errors stay within $\rho_p$ and $\bar e_\theta$ (Lemma~\ref{lem:ego}), and that every
+Assume that the ego's tracking errors stay within its tube (Theorem~\ref{thm:tube} with the linearisation margin, and
+$\rho_{\mathrm{lon}}$ along the track), and that every
 object $k\in\Kset'(t)$ satisfies the assumptions behind its region (foreseeable set). Then for every
 $\tau\in[0,\Hc)$ the ego's body touches no object of $\Kset'(t)$.
 \end{theorem}
@@ -44,43 +45,58 @@ The statement is exact but \emph{conditional}, and it is worth listing what it d
 
 \subsection{The baseline in the same language}
 The baseline is the same definition with disks: the ego disk of radius $R_F$ about $\pref(\tau)$, grown by
-$\rho_0+\bar q\tau$, and the object disk of Exercise~\ref{ex:taylor}. With $D_k(\tau)=\|\pref(\tau)-\hat c_k-\hat w_k\tau\|$:
+$\rho_0+\bar q\tau$, and the object disk of Lemma~\ref{lem:taylor}. With $D_k(\tau)=\|\pref(\tau)-\hat c_k-\hat w_k\tau\|$:
 \[
 m_k(\tau)=D_k(\tau)-\Big[R_F+r_k+\rho_0+\eps_p+(\bar q+\eps_v)\tau+\tfrac12\bar a\tau^2\Big],\qquad
 H=\inf\{\tau:\ \min_k m_k(\tau)\le0\}.
 \]
 
-\begin{exercise}[Why the baseline gives $H=0$]\label{ex:disk-gap}
-For a median-size car ($3.89\times1.77$\,m) compute the centre distance the baseline needs at $\tau=0$, and compare
-it with the 3.5\,m between the centres of two cars in adjacent lanes.
-\checkpoint{$3.79+2.14+0.2+0.3=6.43$\,m. Any car in the next lane gives $H=0$, whatever it does.}
-\end{exercise}
+\paragraph{Why the baseline gives $H=0$.} For a median-size car ($3.89\times1.77$\,m), $r_k=\frac12\sqrt{3.89^2+1.77^2}=2.14$\,m,
+so at $\tau=0$ the baseline needs a centre distance of
+\begin{equation}\label{eq:disk-gap}
+R_F+r_k+\rho_0+\eps_p=3.79+2.14+0.2+0.3=6.43\ \text{m},
+\end{equation}
+against the 3.5\,m between the centres of two cars in adjacent lanes. Any car in the next lane gives $H=0$, whatever
+it does.
 
 \subsection{Two worked examples}
+The two examples use the constant ego tube $\rho=0.389$\,m of T024, so that the numbers match the worked scenes of
+Table~\ref{tab:examples}.
+
 \paragraph{Following a car.} On a straight road, the ego follows its plan at constant speed $v_e$ behind a
 lane-following lead with bumper gap $g$ at $t$, estimated speed $\hat v_f$, and lower speed $v_f^-=\hat v_f-\eps_v\le v_e$.
 Take $\eps_\psi=0$ (the lead is straight ahead, so its heading error barely matters).
 
-\begin{exercise}[Car following in closed form]\label{ex:follow}
-The lead may brake at $b_{\max}$ at once. Show that the ego's region reaches the lead's region when
-$v_e\tau=g-m+(v_f^-)^2/(2b_{\max})$, with $m=\rho+\eps_p$, i.e.
+\begin{proposition}[Car following in closed form]\label{prop:follow}
+Let the lead brake at $b_{\max}$ at once, $0\le v_f^-\le v_e$, $v_e>0$, and $m=\rho+\eps_p$. If the time
 \[
-\Hc=\frac{1}{v_e}\Big[g-m+\frac{(v_f^-)^2}{2b_{\max}}\Big]_+ ,
+\tau_s=\frac{1}{v_e}\Big[g-m+\frac{(v_f^-)^2}{2b_{\max}}\Big]
 \]
-after checking that the lead has stopped by then. (This is the RSS safe-distance formula read the other way round.)
-\checkpoint{$g=4$\,m, $v_e=\hat v_f=4$\,m/s, $\eps_v=0.5$, $\eps_p=0.3$, $\rho=0.389$, $b_{\max}=10$:
-$\Hc=(4-0.689+0.6125)/4=0.981$\,s. The numerical solver gives 0.99\,s on its 0.01\,s grid with $\eps_\psi=0$, and
-0.97\,s with $\eps_\psi=0.05$ (scene E2).}
-\end{exercise}
+is not earlier than the lead's stop, $v_f^-/b_{\max}$, then the regions are apart on $[0,\tau_s)$ and touch at $\tau_s$:
+$\Hc=\tau_s$.
+\end{proposition}
+\begin{proof}
+With $\eps_\psi=0$ the lead region's rear edge is at $g+S^-(\tau)-\eps_p$ ahead of the ego's front bumper at $t$, and the
+ego region's front edge is at $v_e\tau+\rho$; they touch when $v_e\tau=g-m+S^-(\tau)$. After the lead has stopped,
+$S^-=(v_f^-)^2/(2b_{\max})$ by~\eqref{eq:stop}, and the gap closes linearly to zero at $\tau_s$. Before it stops, write
+$d=v_f^--b_{\max}\tau\ge0$, so that $S^-(\tau)=v_f^-\tau-\frac12b_{\max}\tau^2=\frac{(v_f^-)^2-d^2}{2b_{\max}}$ and the gap is
+$v_e(\tau_s-\tau)-d^2/(2b_{\max})$. Since $\tau_s\ge v_f^-/b_{\max}$, $b_{\max}(\tau_s-\tau)\ge d$, and $v_e\ge v_f^-\ge d$, so
+$2b_{\max}v_e(\tau_s-\tau)\ge2d^2>d^2$ when $d>0$ (and the gap is $v_e(\tau_s-\tau)>0$ when $d=0$).
+\end{proof}
+This is the RSS safe-distance formula read the other way round. For $g=4$\,m, $v_e=\hat v_f=4$\,m/s, $\eps_v=0.5$,
+$\eps_p=0.3$, $\rho=0.389$, $b_{\max}=10$: $\Hc=(4-0.689+0.6125)/4=0.981$\,s. The numerical solver gives 0.99\,s on its
+0.01\,s grid with $\eps_\psi=0$, and 0.97\,s with $\eps_\psi=0.05$ (scene E2).
 
 \paragraph{A car in the next lane (scene E1).} Both cars at 10\,m/s, abreast, centres 3.5\,m apart sideways.
 
-\begin{exercise}[Scene E1]\label{ex:e1}
-The ego's region reaches $0.9995+0.389=1.3885$\,m to the side. Contact becomes possible when the other car's
-$\Lambda(\tau)$ (Exercise~\ref{ex:lambda}) reaches $3.5-1.3885=2.1115$\,m. Find that $\tau$.
-\checkpoint{$\Lambda(1.02)=0.626+0.204+0.981+0.3=2.111$\,m, so $\Hc\approx1.02$\,s. The baseline gives 0. Of the
-2.11\,m, the heading term $\sin\eps_\psi S^+$ is the part that grows fastest.}
-\end{exercise}
+The ego's region reaches $0.9995+0.389=1.3885$\,m to the side, so contact becomes possible when the other car's
+$\Lambda(\tau)$ reaches $3.5-1.3885=2.1115$\,m. For $\tau\le2$\,s, $\int_0^\tau\nu=0.1\tau^2$ and
+$\Lambda(\tau)=0.04998\,(10.5\tau+1.75\tau^2)+0.1\tau^2+0.1+0.981+0.3$; setting it to 2.1115 gives
+$0.1875\tau^2+0.5248\tau-0.7305=0$, so
+\begin{equation}\label{eq:e1}
+\Hc=1.02\ \text{s}
+\end{equation}
+(the baseline gives 0). Of the 2.11\,m, the heading term $\sin\eps_\psi S^+$ is the part that grows fastest.
 
 \subsection{Computation}
 \begin{enumerate}[leftmargin=*]

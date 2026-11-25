@@ -3,186 +3,297 @@
 
 \subsection{The kinematic bicycle}
 Collapse each axle to one wheel in the middle: the rear wheel at $p$ (the rear-axle midpoint), the front wheel at
-$p+W\,h(\theta)$, where $\theta$ is the car's heading and $W=2.730$\,m the wheelbase. The front wheel is steered by an
-angle $\delta$ relative to the body. The model assumes the wheels roll without slipping: each wheel moves along the
-direction it points. At normal driving accelerations this is accurate; it fails in skids.
+$f=p+W\,h(\theta)$, where $\theta$ is the car's heading and $W=2.730$\,m the wheelbase. The front wheel is steered by
+an angle $\delta$ relative to the body.
 
-The rear wheel points along the body, so
-\begin{equation}\label{eq:rear}
-\dot p=v\,h(\theta),
+\paragraph{No tyre slip.} The model assumes each wheel rolls along the direction it points. This is the assumption
+for urban driving (decided 25 November). Human drivers keep the lateral acceleration below about 4\,m/s$^2$ (Bosetti
+et al.\ 2014), and UN R79 caps automated lane keeping at 3\,m/s$^2$. Both are well below the friction limit of a dry
+road (8.5--10.6\,m/s$^2$ with ABS, Miller et al.\ 2023), so the tyres work far from saturation.
+
+The rear wheel points along the body, so $\dot p=v\,h(\theta)$, where $v\ge0$ is the speed of the rear axle. The front
+wheel's velocity, $\dot f=v\,h(\theta)+W\dot\theta\,h(\theta+\pi/2)$, must be parallel to $h(\theta+\delta)$, i.e.\
+orthogonal to $h(\theta+\delta+\pi/2)$. Since $h(a)\cdot h(b)=\cos(a-b)$, this gives $-v\sin\delta+W\dot\theta\cos\delta=0$, so
+\begin{equation}\label{eq:bicycle}
+\dot p=v\,h(\theta),\qquad \dot\theta=v\,\kappa,\qquad \kappa=\frac{\tan\delta}{W}.
 \end{equation}
-where $v\ge0$ is the speed of the rear axle. The front wheel points along $h(\theta+\delta)$, and that fixes how
-fast the heading can turn:
-
-\begin{exercise}[The bicycle model]\label{ex:bicycle}
-Differentiate the front wheel's position $f=p+W\,h(\theta)$ and require its velocity to be parallel to
-$h(\theta+\delta)$. Show that
-\[
-\dot\theta=\frac{v\tan\delta}{W}=v\,\kappa,\qquad \kappa=\frac{\tan\delta}{W}.
-\]
-$\kappa$ is the curvature of the rear axle's path (one over the turning radius).
-\checkpoint{the document assumes a tightest turning radius of 5\,m, $\kappa_{\max}=0.2$\,m$^{-1}$. For our car this
-means $|\delta|\le\arctan(0.2\cdot2.73)=0.50$\,rad (29$^\circ$).}
-\end{exercise}
-
-So the state is $(p,\theta)$, the inputs are the speed $v$ and the curvature $\kappa$ (or steering $\delta$), and
-\[
-\dot p=v\,h(\theta),\qquad \dot\theta=v\,\kappa .
-\]
-A plan is exactly a solution of these equations: $\pref(\tau)$, $\psiref(\tau)$, $\vref(\tau)$.
+$\kappa$ is the curvature of the rear axle's path. The tightest turn assumed in this report, $\kappa_{\max}=0.2$\,m$^{-1}$
+(5\,m radius), corresponds to $|\delta|\le\arctan(0.2\cdot2.73)=0.50$\,rad. A plan is exactly a solution of these
+equations: $\pref(\tau)$, $\psiref(\tau)$, $\vref(\tau)$.
 
 \subsection{Tracking errors}
-The real car will not sit exactly on its plan. Define the errors
-\[
-e_p=p-\pref,\qquad e_\theta=\theta-\psiref,\qquad e_v=v-\vref .
-\]
-Our question is: how large can $e_p$ get, and how large is the region the whole \emph{body} can occupy?
+The real car will not sit exactly on its plan. Relative to the plan's \emph{path}, at the point $s^\ast$ of the path
+closest to the rear axle, define
+\begin{itemize}[leftmargin=*,nosep]
+  \item the lateral offset $e$ (positive to the left of the path);
+  \item the heading error $e_\theta=\theta-\psi(s^\ast)$, against the path's direction of travel $\psi$;
+  \item the curvature error $\tilde\kappa=\kappa-\kappa_{\mathrm{ref}}(s^\ast)$;
+  \item the along-track error $e_s=s^\ast-\sigma_{\mathrm{ref}}(t)$, where $\sigma_{\mathrm{ref}}(t)$ is the arc length the plan has
+    covered at time $t$.
+\end{itemize}
+
+\paragraph{The path is defined by its positions, not its yaw.} The recorded heading of our plans differs from their
+direction of travel by up to $0.9^\circ$ (95th percentile per clip, 0.0--0.2$^\circ$ median). A controller following the
+positions would see that difference as a curvature error of $2\cdot\text{bias}/L$. The path's heading $\psi(s)$ and
+curvature $\kappa_{\mathrm{ref}}(s)$ are therefore estimated from the plan's points, by a local quadratic least-squares fit
+over $\pm2$\,m of arc length. The fit uses a smooth (tricube) weight and is one-sided at the ends, so it changes
+continuously along the path and is unbiased at the start.
 
 \subsection{The baseline's answer: open loop}
-Differentiate $e_p$ using~\eqref{eq:rear} for both the car and the plan:
-$\dot e_p=v\,h(\theta)-\vref\,h(\psiref)$.
-
-\begin{exercise}[Velocity mismatch]\label{ex:mismatch}
-Add and subtract $\vref h(\theta)$ and use the chord identity to show
+The baseline bounds the position error by integrating the velocity mismatch:
+\begin{equation}\label{eq:mismatch}
+\dot e_p=v\,h(\theta)-\vref h(\psiref)=(v-\vref)h(\theta)+\vref\big(h(\theta)-h(\psiref)\big),\qquad
+\|\dot e_p\|\le|e_v|+2\vref|\sin(e_\theta/2)|
+\end{equation}
+by Lemma~\ref{lem:chord}. If $|e_v|\le\bar e_v$ and $|e_\theta|\le\bar e_\theta$ hold for all time, and $\|e_p(0)\|\le\rho_0$,
+integration gives
 \[
-\|\dot e_p\|\le|e_v|+2\,\vref\,|\sin(e_\theta/2)| .
+\|e_p(\tau)\|\le\rho_0+\bar q\,\tau,\qquad \bar q=\bar e_v+2\bar v_{\mathrm{ref}}\sin(\bar e_\theta/2).
 \]
-Then, if $|e_v|\le\bar e_v$ and $|e_\theta|\le\bar e_\theta$ for all time and $\|e_p(0)\|\le\rho_0$, integrate to get
-$\|e_p(\tau)\|\le\rho_0+\bar q\,\tau$ with $\bar q=\bar e_v+2\bar v_{\mathrm{ref}}\sin(\bar e_\theta/2)$.
-\checkpoint{with the configuration ($\rho_0=0.2$\,m, $\bar e_v=0.3$\,m/s, $\bar e_\theta=0.05$\,rad) at 10\,m/s:
-$\bar q=0.80$\,m/s and $\rho(6.4\,\text{s})=5.3$\,m.}
-\end{exercise}
-
-This bound is correct, but it describes a car that \emph{nobody steers}: the errors are allowed to persist forever
-and their effect accumulates linearly. A real car has a controller whose whole job is to steer $e_p$ back to zero.
-That is ``Problem 3'' of T024: the allowance grows linearly forever.
+With the configuration ($\rho_0=0.2$\,m, $\bar e_v=0.3$\,m/s, $\bar e_\theta=0.05$\,rad) at 10\,m/s this is $\bar q=0.80$\,m/s
+and 5.3\,m after 6.4\,s. The bound is correct, but it describes a car that \emph{nobody steers}: the errors persist and
+their effect accumulates. A real car has a controller whose whole job is to bring the errors back to zero, so the
+right object is a closed-loop tube.
 
 \subsection{From the rear axle to the whole body}
-The quantity that matters for contact is the body, not the rear axle. A body point with rig coordinates $r\in F_e$
-is at $p+R(\theta)r$ in the world; on the plan it would be at $\pref+R(\psiref)r$.
-
 \begin{lemma}[Ego body under tracking error]\label{lem:ego}
-If $\|e_p\|\le\rho_p$ and $|e_\theta|\le\bar e_\theta\le\pi$, every point of the true body lies within
-\[
-\rho=\rho_p+2R_F\sin(\bar e_\theta/2)
-\]
-of the footprint placed at the plan's pose, where $R_F=3.790$\,m is the farthest footprint point from the rear axle.
+Let the rear axle be within $\bar e_s$ of the plan's position along the plan's heading and within $\bar e$ across
+it, and let the heading error be at most $\bar e_\theta\le\pi$. Then every point of the true body lies in the footprint
+placed at the plan's pose, enlarged by $\bar e_s+2R_F\sin(\bar e_\theta/2)$ along the heading and by
+$\bar e+2R_F\sin(\bar e_\theta/2)$ across it.
 \end{lemma}
 \begin{proof}
-$(p+R(\theta)r)-(\pref+R(\psiref)r)=e_p+R(\psiref)\big(R(e_\theta)-I\big)r$. The first term has norm at most
-$\rho_p$. The second is $r$ rotated by $e_\theta$ minus $r$ (then rotated, which keeps lengths), so by the chord
-identity its norm is $2|\sin(e_\theta/2)|\,\|r\|\le2\sin(\bar e_\theta/2)R_F$.
+A body point with rig coordinates $r\in F_e$ is at $p+R(\theta)r$; on the plan it would be at $\pref+R(\psiref)r$. The
+difference is $(p-\pref)+R(\psiref)\big(R(e_\theta)-I\big)r$. The first term has components at most $\bar e_s$ along and $\bar e$
+across the plan's heading. The second is the rotation of $r$ by $e_\theta$, minus $r$: by Lemma~\ref{lem:chord} its length
+is at most $2\sin(\bar e_\theta/2)\|r\|\le2R_F\sin(\bar e_\theta/2)$, in any direction.
 \end{proof}
+With a single isotropic bound $\rho_p$ on the position error, the enlargement is
+$\rho=\rho_p+2R_F\sin(\bar e_\theta/2)$; with the configuration's $\rho_p=0.2$\,m and $\bar e_\theta=0.05$\,rad,
+$\rho=0.2+2\cdot3.790\cdot\sin0.025=0.389$\,m. This constant was the revised derivation's placeholder (T024). The rest
+of this section derives the bounds $\bar e(\tau)$ and $\bar e_\theta(\tau)$ instead, from the closed loop.
 
-\begin{exercise}\label{ex:rho}
-Compute $\rho$ for $\rho_p=0.2$\,m and $\bar e_\theta=0.05$\,rad.
-\checkpoint{$\rho=0.2+0.189=0.389$\,m. Note how the 3.79\,m of the disk now enters only multiplied by about 0.05.}
-\end{exercise}
+\paragraph{In the replay, the tube is never tested.} On our data the ``car'' follows the plan exactly (it \emph{is} the
+plan), so the tube only makes $H$ more conservative. The safety check uses no tube (T018, T023).
 
-\paragraph{The ego region.} With the rectangle-inflation fact of Section~\ref{sec:geometry}, the ego at time $\tau$
-lies in
-\begin{equation}\label{eq:ego-region}
-\Ego(\tau)=\Rect\Big(\pref(\tau)+1.312\,h(\psiref(\tau)),\ \psiref(\tau),\ 2.344+\rho,\ 0.9995+\rho\Big),
+\subsection{The closed loop}\label{sec:tube}
+The car is modelled as a chain of four modules. Each can be replaced when the real system is known:
+\begin{center}
+\begin{tikzpicture}[>=Latex,every node/.style={font=\small}]
+  \node[draw,rounded corners,align=center] (c) at (0,0) {controller\\ $u=u_{\mathrm{ff}}+k_e\hat e+k_\theta\hat e_\theta$};
+  \node[draw,rounded corners,align=center] (a) at (5.0,0) {steering actuator\\ delay $T_d$, lag $T_a$};
+  \node[draw,rounded corners,align=center] (p) at (9.6,0) {kinematic bicycle\\ errors $e$, $e_\theta$, $\tilde\kappa$};
+  \node[draw,rounded corners,align=center] (l) at (5.0,-1.9) {localisation\\ $\hat e=e+n_e$, $\hat e_\theta=e_\theta+n_\theta$};
+  \node (w) at (5.0,1.3) {actuation error $w_a$};
+  \draw[->] (c) -- node[above]{$u$} (a);
+  \draw[->] (a) -- node[above]{$\kappa$} (p);
+  \draw[->] (p) |- (l);
+  \draw[->] (l) -| (c);
+  \draw[->] (w) -- (a);
+\end{tikzpicture}
+\end{center}
+
+\paragraph{Error kinematics.} Along the path, the exact Frenet equations of~\eqref{eq:bicycle} are
+$\dot s^\ast=v\cos e_\theta/(1-\kappa_{\mathrm{ref}}e)$, $\dot e=v\sin e_\theta$ and
+$\dot e_\theta=v\kappa-\kappa_{\mathrm{ref}}\dot s^\ast$. Linearised about the path (small $e$, $e_\theta$, with the car at the plan's
+speed $v$):
+\begin{equation}\label{eq:err-lin}
+\dot e=v\,e_\theta,\qquad \dot e_\theta=v\,\tilde\kappa .
 \end{equation}
-the footprint (centre 1.312\,m ahead of the rear axle, half-dimensions $2.344\times0.9995$\,m) at the plan's pose,
-enlarged by $\rho$ on every side. The revised derivation takes $\rho$ \emph{constant}: a closed-loop controller
-keeps the error inside a fixed tube. Its value, 0.389\,m, is today an assumption (the current configuration).
+The neglected terms are of second order ($e_\theta^3$, $\kappa_{\mathrm{ref}}e\,e_\theta$, $\kappa_{\mathrm{ref}}^2e$). How much they matter is
+measured below against the nonlinear model.
 
-\paragraph{In the replay, $\rho$ is never tested.} On our data the ``car'' follows the plan exactly (it \emph{is}
-the plan), so $\rho$ only makes $H$ more conservative. The safety check uses $\rho=0$ (T018, T023).
+\paragraph{Steering actuator.} The commanded curvature $u$ reaches the wheels after a pure delay $T_d$ and a first-order
+lag with time constant $T_a$, with an actuation error $w_a$: $T_a\dot\kappa=-\kappa+u(t-T_d)+w_a$. Subtracting $T_a\dot\kappa_{\mathrm{ref}}+\kappa_{\mathrm{ref}}$
+gives the curvature error:
+\begin{equation}\label{eq:act}
+T_a\dot{\tilde\kappa}=-\tilde\kappa+u(t-T_d)-\kappa_{\mathrm{ref}}(t)-T_a\dot\kappa_{\mathrm{ref}}(t)+w_a .
+\end{equation}
+Values: delay 0.2\,s and lag 0.2\,s (Xu et al.\ 2021: delay measured on a Lincoln MKZ drive-by-wire car, lag tuned by
+the authors); lag 0.3\,s with no delay (Kuwata et al.\ 2009, MIT Talos); delay 0.24\,s and lag 0.27\,s (Autoware defaults).
 
-\subsection{A real tracker: pure pursuit}\label{sec:pp}
-Your suggestion of 24 November: assume the car follows its plan with a standard tracker, so its errors are corrected
-and do not accumulate, and derive the tube instead of assuming it. Ticket T025 did this with \emph{pure pursuit},
-the classic path tracker.
-
-\paragraph{The rule.} Pick the point $g$ on the path at distance $L$ (the \emph{lookahead}) ahead of the car. Steer
-onto the circular arc that starts at the rear axle, tangent to the current heading, and passes through $g$.
-
-\begin{exercise}[Pure-pursuit curvature]\label{ex:pp-curv}
-Let $\alpha$ be the angle between the car's heading and the line from $p$ to $g$, with $\|g-p\|=L$. Show that the arc
-through $p$ tangent to $h(\theta)$ and through $g$ has curvature
-\[
-\kappa=\frac{2\sin\alpha}{L}.
-\]
-(A chord of length $L$ in a circle of radius $\mathcal R$ that makes angle $\alpha$ with the tangent satisfies
-$L=2\mathcal R\sin\alpha$.) In the car's frame, with $g$ at lateral coordinate $y_g$, this is $\kappa=2y_g/L^2$.
-\end{exercise}
-
-\paragraph{The error dynamics.} Take a straight path along the $x$ axis, let $e$ be the car's lateral offset from
-it and $e_\theta$ its heading relative to it, and measure progress by the arc length $s$ (so $d/ds=(1/v)\,d/dt$).
-
-\begin{exercise}[Pure pursuit is a damped oscillator]\label{ex:pp-ode}
-For small angles show: $e'=e_\theta$; the goal point's lateral coordinate in the car's frame is
-$y_g\approx-(e+L\,e_\theta)$; and $e_\theta'=\kappa$. Conclude
-\[
-e''+\frac{2}{L}\,e'+\frac{2}{L^2}\,e=0 .
-\]
-\end{exercise}
-
-\begin{exercise}[Solving it]\label{ex:pp-sol}
-Show that the characteristic roots are $(-1\pm i)/L$, so the damping ratio is $1/\sqrt2$ whatever the speed, and that
-with $x=s/L$, $e(0)=e_0$, $e'(0)=\theta_0$,
-\[
-e(s)=e^{-x}\big(e_0\cos x+(e_0+L\theta_0)\sin x\big).
-\]
-Then compute the two basic responses:
-\begin{enumerate}[nosep,label=(\alph*)]
-  \item an initial offset alone ($\theta_0=0$): the car comes back and overshoots once, by $e_0e^{-\pi}$ at $x=\pi$;
-  \item an initial heading error alone ($e_0=0$): the car first drifts \emph{away}, to at most
-    $\theta_0Le^{-\pi/4}\sin(\pi/4)=0.322\,\theta_0L$ at $x=\pi/4$, then returns.
-\end{enumerate}
-\checkpoint{(a) $e_0=0.2$\,m: overshoot $0.0086$\,m (4.3\%). (b) $\theta_0=0.05$\,rad, $L=10$\,m: peak $0.161$\,m.
-The T025 simulation reproduces both: 0.0086 and 0.160\,m (\texttt{t026\_report\_numbers.py}, part 4).}
-\end{exercise}
-
-So pure pursuit does what you expected: in distance travelled the error decays like $e^{-s/L}$, and nothing
-accumulates. But response (b) is the important one for us: a heading error first carries the car \emph{further} off
-the path, and that peak comes early, within the first lookahead distance.
-
-\paragraph{Real steering.} Two things make the real response worse than the ideal one:
-\begin{itemize}[leftmargin=*]
-  \item the lookahead grows with speed, $L=\mathrm{clamp}(k\,v,\,L_{\min},\,L_{\max})$;
-  \item the steering actuator lags the command: a pure delay plus a first-order lag, and a limited turning rate.
+\paragraph{Controller.} Any controller of the form $u=u_{\mathrm{ff}}+k_e(v)\hat e+k_\theta(v)\hat e_\theta$ fits the
+derivation. It acts on the \emph{measured} errors, $\hat e=e+n_e$ and $\hat e_\theta=e_\theta+n_\theta$. The stand-in is
+pure pursuit: pick the point $g$ of the path at distance $L$ ahead (the lookahead), and steer onto the circular arc
+that leaves the rear axle tangent to the heading and passes through $g$. If $\alpha$ is the angle between the heading
+and the line to $g$, the tangent--chord angle is half the central angle, so the chord satisfies
+$L=2\mathcal R\sin\alpha$ and
+\begin{equation}\label{eq:pp-curv}
+u=\frac{1}{\mathcal R}=\frac{2\sin\alpha}{L}=\frac{2y_g}{L^2},
+\end{equation}
+with $y_g$ the goal's lateral coordinate in the car's frame. Linearised, the goal sits at $y_g\approx y_L-e-L\,e_\theta$,
+where $y_L$ is the path's own lateral offset at arc distance $L$ ahead, in the path frame. Hence
+\begin{equation}\label{eq:pp-lin}
+u=u_{\mathrm{ff}}-\frac{2}{L^2}\big(\hat e+L\hat e_\theta\big),\qquad u_{\mathrm{ff}}=\frac{2y_L}{L^2},\qquad
+k_e=-\frac{2}{L^2},\quad k_\theta=-\frac2L .
+\end{equation}
+The lookahead grows with speed, $L=\mathrm{clamp}(k\,v,\,L_{\min},\,L_{\max})$, with sourced schedules:
+\begin{itemize}[leftmargin=*,nosep]
+  \item $k=1.0$\,s, 3--25\,m (Snider 2009, the top of his sweep);
+  \item $2.24\,v$, 3--12\,m (MIT Talos);
+  \item $2.4\,v$, 4.35--15\,m (Autoware).
 \end{itemize}
-A short lookahead combined with a delay becomes unstable. Every value below is sourced (Appendix~\ref{app:params}).
 
-\paragraph{The simulation (T025).} For every one of the 1\,005 plans, a kinematic bicycle followed the plan with
-pure pursuit. It started from each of five initial errors: none, and $(\pm0.2\,\text{m},\pm0.05\,\text{rad})$ (the
-configuration's bounds). At each instant the tube is the worst error over the five runs, measured against the plan's
-pose at that instant. It is computed from the plan alone, so it is causal and works for Alpamayo plans too.
+\paragraph{What pure pursuit does on a straight path.} With an ideal actuator and no disturbance,
+\eqref{eq:err-lin}--\eqref{eq:pp-lin} on a straight path give, in arc length $s$ ($d/ds=v^{-1}d/dt$),
+$e'=e_\theta$ and $e_\theta'=-\frac{2}{L^2}(e+Le_\theta)$, that is
+\begin{equation}\label{eq:pp-ode}
+e''+\frac2L\,e'+\frac2{L^2}\,e=0 .
+\end{equation}
+The characteristic roots are $(-1\pm i)/L$: damping ratio $1/\sqrt2$, whatever the speed. With $x=s/L$, $e(0)=e_0$ and
+$e'(0)=\theta_0$:
+\begin{equation}\label{eq:pp-sol}
+e(s)=e^{-x}\big(e_0\cos x+(e_0+L\theta_0)\sin x\big).
+\end{equation}
+Two consequences follow:
+\begin{itemize}[leftmargin=*,nosep]
+  \item An initial offset alone returns and overshoots once, by $e_0e^{-\pi}$ (4.3\,\%) at $x=\pi$.
+  \item An initial heading error alone first carries the car \emph{away}, up to $L\theta_0e^{-\pi/4}\sin(\pi/4)=0.322\,L\theta_0$
+    at $x=\pi/4$, before it returns.
+\end{itemize}
+The error never accumulates: it decays like $e^{-s/L}$.
+
+\paragraph{The plan's known input.} Combining~\eqref{eq:act} with~\eqref{eq:pp-lin}, everything that comes from the plan's
+own shape enters as one known input:
+\begin{equation}\label{eq:wref}
+w_{\mathrm{ref}}(t)=u_{\mathrm{ff}}(t-T_d)-\kappa_{\mathrm{ref}}(t)-T_a\dot\kappa_{\mathrm{ref}}(t).
+\end{equation}
+It is computed from the plan at receipt, so it is not a worst case. For small angles
+$y_L=\int_0^L(L-r)\kappa_{\mathrm{ref}}(s+r)\,dr$, so
+$u_{\mathrm{ff}}-\kappa_{\mathrm{ref}}(s)=\frac{2}{L^2}\int_0^L(L-r)\big(\kappa_{\mathrm{ref}}(s+r)-\kappa_{\mathrm{ref}}(s)\big)dr$, and
+$|u_{\mathrm{ff}}-\kappa_{\mathrm{ref}}|\le|\kappa_{\mathrm{ref}}'|_{\max}L/3$. The feed-forward is exact on straight lines, and nearly
+exact on circles. With the goal at arc length $L$, a circle of radius $R$ asks for $(1-L^2/(12R^2))/R$, a 0.5\,\% residual
+at $L=5$\,m, $R=20$\,m. Only changes of curvature, the delay and the lag drive the error.
+
+\paragraph{Disturbances.} What the controller cannot know is bounded by sourced numbers:
+\begin{center}
+\small
+\begin{tabular}{p{3.6cm}p{2.2cm}p{8.6cm}}
+\toprule
+Disturbance & Bound & Source \\
+\midrule
+lateral localisation $n_e$ & 0.29\,m & Reid et al.\ 2019, US local roads, passenger vehicles: alert limit at integrity $1-10^{-8}$/h (95\,\%: 0.10\,m). Achieved in urban tests: 0.04--0.10\,m RMS. \\
+heading localisation $n_\theta$ & $0.50^\circ$ & same (95\,\%: $0.17^\circ$). Achieved: $0.28^\circ$ RMS (Kim \& Jee 2020). \\
+actuation $w_a$ & 0.0019\,m$^{-1}$ & $3^\circ$ steering-wheel tracking error of a drive-by-wire loop (Simpore et al.\ 2026) plus $1^\circ$ sensor accuracy (HELLA), through a 13.4:1 ratio (Toyota Prius) and the wheelbase \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{How the localisation error evolves (an assumption, D7).} No source gives the time structure of the
+localisation error. Two models are offered:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \emph{white} (default, the worst case): the error may jump anywhere in its box at every step;
+  \item \emph{band-limited}: $n_{k+1}=a\,n_k+(1-a)\xi_k$ with $|\xi_k|\le\bar n$ and $a=e^{-\Delta t/T_n}$. It never leaves its box,
+    but drifts with time constant $T_n$.
+\end{itemize}
+
+\paragraph{Exact discretisation.} The controller runs every $\Delta t=0.05$\,s, and holds its command in between.
+Equations~\eqref{eq:err-lin} and~\eqref{eq:act} are linear with constant coefficients over a step, so the zero-order-hold
+discretisation is exact:
+\[
+\begin{pmatrix}A_d&B_d\\0&1\end{pmatrix}=\exp\!\left(\begin{pmatrix}A_c&B_c\\0&0\end{pmatrix}\Delta t\right),\qquad
+A_c=\begin{pmatrix}0&v&0\\0&0&v\\0&0&-1/T_a\end{pmatrix},\quad B_c=\begin{pmatrix}0\\0\\1/T_a\end{pmatrix}.
+\]
+The delay becomes a line of $n_d=\lceil T_d/\Delta t\rceil$ commands in flight (rounded up, which is conservative). With the
+band-limited model the two localisation errors become states too. The full state
+$X=(e,e_\theta,\tilde\kappa,\text{commands in flight},[n_e,n_\theta])$ evolves as
+\begin{equation}\label{eq:lti}
+X_{k+1}=A_k X_k+E_n\,\xi_k+E_w\,(w_{\mathrm{ref},k}+w_{a,k}),
+\end{equation}
+where $A_k$ depends on the plan's speed at step $k$ (through $v$ and $L$). $\xi_k$ is the localisation error itself
+(white) or the input of its filter (band-limited).
+
+\paragraph{The initial condition is measured.} At receipt the car knows its pose relative to the new plan (the measured
+error $\hat X_0$, zero in the replay because the plan starts at the car) and the commands it has already sent. What it
+does not know is its true pose: the true error is the measured one minus the localisation error $n_0$, $|n_0|\le\bar n$.
+Its true curvature is known only to $\pm\bar w_a$.
+
+\begin{theorem}[Tracking tube]\label{thm:tube}
+Let $X_k$ follow~\eqref{eq:lti} from $X_0=\hat X_0+G_0z_0$, with $|z_0|_\infty\le1$ and $G_0$ the initial uncertainty, under
+any disturbances with $|\xi_{k,j}|\le\bar n_j$ and $|w_{a,k}|\le\bar w_a$. Let $\bar X_k$ be the nominal trajectory
+($\bar X_0=\hat X_0$, the same equation with no unknown disturbance), and
+\[
+G_{k+1}=\big[\,A_kG_k\;\big|\;E_n\,\mathrm{diag}(\bar n)\;\big|\;E_w\,\bar w_a\,\big].
+\]
+Then for every output row $c$ (here $e$ or $e_\theta$) and every $k$,
+\[
+|c\,X_k|\le|c\,\bar X_k|+\|c\,G_k\|_1,
+\]
+and the bound is attained by some admissible disturbance.
+\end{theorem}
+\begin{proof}
+By induction, $X_k=\bar X_k+G_kz$ for some $z$ with $|z|_\infty\le1$: true at $k=0$, and if it holds at $k$, then
+$X_{k+1}=\bar X_{k+1}+A_kG_kz+E_n\xi_k+E_w w_{a,k}=\bar X_{k+1}+G_{k+1}z'$, where $z'$ stacks $z$, $\xi_k/\bar n$ and
+$w_{a,k}/\bar w_a$, all within $[-1,1]$. Then
+$|c(X_k-\bar X_k)|=|cG_kz|\le\sum_j|(cG_k)_j|\,|z_j|\le\|cG_k\|_1$. Choosing $z_j=\operatorname{sign}((cG_k)_j)$, which is an
+admissible disturbance sequence, attains it.
+\end{proof}
+The two steps of the proof, one step of a zonotope and its extent (attained), are machine-checked in
+\texttt{verification/Verification/Tube.lean}.
+The set of reachable errors is a zonotope, and the theorem is exact for the linear model along the plan's actual,
+varying speed: no frozen-speed approximation. Computing it for a 6.4\,s plan takes 128 small matrix products, 3--4\,ms
+per plan in Python. The unit tests (\texttt{tests/test\_tube.py}) check that random admissible disturbances never leave the
+bound, and that the bound is reached.
+
+\paragraph{Offline: the invariant tube.} For a frozen speed, $A$ is constant. If its spectral radius is below 1, the
+closed loop is stable, and the tube converges to the smallest invariant set, whose extent in direction $c$ is
+$\sum_{k\ge0}\sum_j\bar n_j\,|cA^kE_j|$, the $\ell_1$ norm of the impulse response. This is computed offline as a table over
+urban speeds (Table~\ref{tab:inv}). It shows where the tube comes from and where a controller is unstable (an infinite
+tube). In the default model the localisation error dominates.
 
 \begin{table}[h]
 \centering
-\small
-\begin{tabular}{p{5.4cm}ccc}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrrr}
 \toprule
-Controller (Appendix~\ref{app:params}) & peak p50 / p90 [m] & at 6.4\,s, p50 [m] & $\Hc=0$ / median \\
+Controller; noise & $v$ & $L$ & spectral & $|e|$ from & $|e|$ & $|e_\theta|$ & body, \\
+ & [m/s] & [m] & radius & $n_e$ [m] & [m] & [rad] & sideways [m] \\
 \midrule
-constant tube (today) & 0.389 everywhere & 0.389 & 6\% / 1.25\,s \\
-$k=1.0$\,s (Snider), ideal steering & 0.29 / 0.51 & 0.02 & 7\% / 1.30\,s \\
-$k=1.0$\,s, Xu et al.\ steering & 0.41 / 0.82 & 0.03 & 7\% / 1.15\,s \\
-MIT Talos schedule and steering & 0.42 / 0.55 & 0.04 & 7\% / 1.20\,s \\
-Autoware defaults & 0.54 / 2.86 & 0.16 & 7\% / 1.15\,s \\
-$k=0.46$\,s, Xu et al.\ steering (unstable) & 2.1 / 7.9 & 1.41 & 7\% / 1.10\,s \\
+PP $k=1.0$\,s, Xu; white & 2 & 3.0 & 0.962 & 0.35 & 0.39 & 0.23 & 1.28 \\
+ & 8 & 8.0 & 0.979 & 0.65 & 0.94 & 0.23 & 1.81 \\
+ & 13.9 & 13.9 & 0.979 & 0.65 & 1.33 & 0.19 & 2.04 \\
+PP $k=1.0$\,s, Xu; band-limited 1\,s & 2 & 3.0 & 0.962 & 0.29 & 0.33 & 0.15 & 0.89 \\
+ & 8 & 8.0 & 0.979 & 0.35 & 0.58 & 0.12 & 1.03 \\
+ & 13.9 & 13.9 & 0.979 & 0.35 & 0.91 & 0.12 & 1.35 \\
+MIT Talos; white & 8 & 12.0 & 0.962 & 0.33 & 0.61 & 0.08 & 0.90 \\
+Autoware; white & 8 & 15.0 & 0.971 & 0.36 & 0.78 & 0.09 & 1.13 \\
+ & 13.9 & 15.0 & 0.992 & 1.31 & 2.88 & 0.38 & 4.30 \\
+PP $k=0.46$\,s, Xu & 5 & 3.0 & 1.015 & $\infty$ & $\infty$ & $\infty$ & $\infty$ \\
 \bottomrule
 \end{tabular}
-\caption{The pure-pursuit tube on all 1\,005 plans (\texttt{t025\_tracker\_models.py}, part ``ego''). ``Xu et al.\
-steering'': a 0.2\,s delay measured on a Lincoln MKZ, plus a 0.2\,s first-order lag the authors tuned by trial. The last
-row is a negative control.}
-\label{tab:pp-ego}
+\caption{The smallest invariant tube at frozen speed (\texttt{scripts/t028\_ego\_tube.py}, part ``gains''), with the sourced
+disturbance bounds. ``Body, sideways'' is $|e|+2R_F\sin(|e_\theta|/2)$ (Lemma~\ref{lem:ego}), in metres. The last row is
+unstable: a short lookahead with a 0.2\,s delay oscillates.}
+\label{tab:inv}
 \end{table}
 
-\paragraph{What we learn.}
-\begin{itemize}[leftmargin=*]
-  \item \textbf{The error does not accumulate.} By the end of the plan it is a few centimetres. In principle this
-    settles Problem 3.
-  \item \textbf{It peaks early.} The peak comes in the first one or two seconds, at 0.4--0.55\,m with real steering:
-    larger than the constant 0.389\,m. That is exactly where $H$ is decided, so the derived tube gives a slightly
-    \emph{shorter} $H$.
-  \item \textbf{The tube matters, but its value must come from the real controller.} Shrinking a constant tube from
-    0.389\,m to 0.2\,m and to 0 moves the median $\Hc$ from 1.25\,s to 1.40\,s and to 1.60\,s. So a good controller
-    is worth up to about 0.35\,s of median $\Hc$. The right $\rho_p$ and $\bar e_\theta$ are the specification of the
-    controller that will actually drive the car. This simulation is how to turn that specification into a tube
-    (decision D6).
+\paragraph{Validation against the nonlinear bicycle.} The linear tube was checked against the nonlinear kinematic
+bicycle of~\eqref{eq:bicycle}. That simulation drives exact pure pursuit, the delayed and lagged actuator, and the
+localisation and actuation errors. It runs on all 1\,000 non-empty plans, for each stable controller and for both noise
+models, each with 20 random admissible disturbance sets. The simulated error stayed within the linear tube except on
+about 1\,\% of the plans. There it exceeded the tube by at most 0.027\,m laterally and 0.014\,rad in heading. This is the
+linearisation error (second-order terms and the Frenet geometry). It is covered by an explicit \textbf{linearisation
+margin} of 0.03\,m and 0.015\,rad, measured on the model itself, not fitted to the clips. Even on the worst plan the tube
+was at least 0.92 times the simulated peak, and typically 2--3 times.
+
+\paragraph{The ego region used by $\Hc$.} With $\bar e_k$ and $\bar e_{\theta,k}$ from Theorem~\ref{thm:tube}, plus the
+linearisation margin, Lemma~\ref{lem:ego} gives the footprint at the plan's pose, enlarged by
+\begin{equation}\label{eq:ego-region}
+\underbrace{\rho_{\mathrm{lon}}+2R_F\sin\tfrac{\bar e_{\theta,k}+0.015}{2}}_{\text{along}}\qquad\text{and}\qquad
+\underbrace{\bar e_k+0.03+2R_F\sin\tfrac{\bar e_{\theta,k}+0.015}{2}}_{\text{across}} .
+\end{equation}
+The along-track error (speed tracking) is not modelled yet. It keeps the constant $\rho_{\mathrm{lon}}=0.2$\,m as an assumption;
+a longitudinal module, built the same way, is the natural next step.
+
+\paragraph{What the tube is worth.} On all plans, the median $\Hc$ is 1.00\,s with the default tube (pure pursuit
+$k=1.0$\,s, Xu steering, white noise at Reid's bounds), against 1.25\,s with the old constant 0.389\,m and 1.60\,s with no
+tube at all. The comparison across controllers and noise models is in Table~\ref{tab:tube-hc}.
+
+\paragraph{When the real system is known.} Each module is replaced independently:
+\begin{itemize}[leftmargin=*,nosep]
+  \item the controller, through its gains $k_e(v)$, $k_\theta(v)$ and its feed-forward;
+  \item the actuator, through $T_d$ and $T_a$;
+  \item the disturbance bounds and the noise model, from the localisation system's specification.
 \end{itemize}
+Theorem~\ref{thm:tube}, the offline table and the validation do not change.

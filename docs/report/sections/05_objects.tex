@@ -62,11 +62,15 @@ The baseline predicts the centre at constant velocity and draws a disk around it
 \]
 with $r_k=\sqrt{\ell_k^2+w_k^2}$ (half the box's diagonal) and $\bar a=2$\,m/s$^2$.
 
-\begin{exercise}[The baseline object bound]\label{ex:taylor}
-Assume $\|c_k(t)-\hat c_k\|\le\eps_p$, $\|w_k(t)-\hat w_k\|\le\eps_v$ and $\|\dot w_k\|\le\bar a$ (acceleration bounded
-in every direction). Write $c_k(t+\tau)=c_k(t)+w_k(t)\tau+\int_0^\tau(\tau-s)\dot w_k(t+s)\,ds$ and show
-$\|c_k(t+\tau)-\hat c_k-\hat w_k\tau\|\le\beta_k(\tau)$.
-\end{exercise}
+\begin{lemma}[The baseline object bound]\label{lem:taylor}
+If $\|c_k(t)-\hat c_k\|\le\eps_p$, $\|w_k(t)-\hat w_k\|\le\eps_v$ and $\|\dot w_k\|\le\bar a$ (acceleration bounded in every
+direction), then $\|c_k(t+\tau)-\hat c_k-\hat w_k\tau\|\le\beta_k(\tau)$.
+\end{lemma}
+\begin{proof}
+Taylor's formula with integral remainder, $c_k(t+\tau)=c_k(t)+w_k(t)\tau+\int_0^\tau(\tau-s)\dot w_k(t+s)\,ds$, gives
+$\|c_k(t+\tau)-c_k(t)-w_k(t)\tau\|\le\int_0^\tau(\tau-s)\bar a\,ds=\frac12\bar a\tau^2$. Then write
+$c_k(t+\tau)-\hat c_k-\hat w_k\tau=(c_k(t)-\hat c_k)+(w_k(t)-\hat w_k)\tau+(\text{remainder})$ and bound each term.
+\end{proof}
 
 The derivation is correct. What our clips show (\texttt{spike\_t024\_object\_motion.py}; these numbers diagnose,
 they are not used as parameters) is that its \emph{structure} is wrong for vehicles:
@@ -128,30 +132,40 @@ Over $[0,T]$:
 $v^-(s)=\max(0,\hat v_k-\eps_v-b_{\max}s)$ and $v^+(s)=\min(v_{\max},\hat v_k+\eps_v+a_{\max}s)$, so the distance
 travelled lies between $S^-(\tau)=\int_0^\tau v^-$ and $S^+(\tau)=\int_0^\tau v^+$.
 
-\begin{exercise}[Stopping]\label{ex:stop}
-Show that $S^-(\tau)$ stops growing at $\tau=(\hat v_k-\eps_v)/b_{\max}$ and then equals the stopping distance
-$(\hat v_k-\eps_v)^2/(2b_{\max})$. Explain why this is where ``no reversing'' enters.
-\checkpoint{$\hat v_k=4$\,m/s, $\eps_v=0.5$, $b_{\max}=10$: 0.6125\,m.}
-\end{exercise}
+The lower speed reaches zero at $\tau=(\hat v_k-\eps_v)/b_{\max}$ and stays there; integrating,
+\begin{equation}\label{eq:stop}
+S^-(\tau)=\int_0^\tau v^-=\frac{(\hat v_k-\eps_v)^2}{2b_{\max}}\quad\text{for }\tau\ge\frac{\hat v_k-\eps_v}{b_{\max}},
+\end{equation}
+the stopping distance ($0.6125$\,m for $\hat v_k=4$\,m/s). This is where ``no reversing'' enters: without the
+$\max(0,\cdot)$ the lower bound would turn negative and the car would be allowed to back towards us.
 
 \paragraph{How far sideways.} The RSS lateral response (Shalev-Shwartz et al.; values suggested by Intel's
 reference library): $\rho_o=2$\,s, $a^{\mathrm{lat}}_{\mathrm{acc}}=0.2$\,m/s$^2$,
 $a^{\mathrm{lat}}_{\mathrm{brk}}=0.8$\,m/s$^2$, $\mu=0.1$\,m.
 
-\begin{exercise}[RSS lateral displacement]\label{ex:rss-lat}
-Integrate $\nu$ to get the largest sideways displacement $\int_0^\infty\nu$. How long does the sideways motion last?
-\checkpoint{0.4\,m during the 2\,s response plus 0.1\,m while braking: 0.5\,m in total, over 2.5\,s.}
-\end{exercise}
+The lateral speed reaches $0.2\cdot2=0.4$\,m/s at the end of the response, after $\frac12\cdot0.2\cdot2^2=0.4$\,m;
+braking at 0.8\,m/s$^2$ then takes 0.5\,s and $0.4^2/(2\cdot0.8)=0.1$\,m. The RSS response therefore moves a car at most
+\begin{equation}\label{eq:rss-lat}
+\int_0^\infty\nu=0.5\ \text{m sideways, over 2.5\,s.}
+\end{equation}
 
 A second, purely geometric bound protects stopped cars:
 
-\begin{exercise}[Curvature cap]\label{ex:curv-cap}
+\begin{lemma}[Curvature cap]\label{lem:curv-cap}
 A path that starts along a line and never curves tighter than $\kappa_{\max}$ is, after arc length $S$, at most
-$\kappa_{\max}S^2/2$ from that line. Prove it. While $\kappa_{\max}S\le\pi/2$ it is even at most
-$(1-\cos\kappa_{\max}S)/\kappa_{\max}$, the offset of the circle of radius $1/\kappa_{\max}$; explain why this tighter
-bound fails beyond $\pi/2$.
-\checkpoint{$\kappa_{\max}=0.2$, $S=1$\,m: at most 0.1\,m. A car that has barely moved cannot have moved sideways.}
-\end{exercise}
+$\kappa_{\max}S^2/2$ from that line. While $\kappa_{\max}S\le\pi/2$ it is even at most $(1-\cos\kappa_{\max}S)/\kappa_{\max}$,
+the offset of the circle of radius $1/\kappa_{\max}$.
+\end{lemma}
+\begin{proof}
+The heading after arc length $s$ differs from the initial one by at most $\kappa_{\max}s$, and the offset is
+$y(S)=\int_0^S\sin\varphi(s)\,ds$. Since $|\sin\varphi|\le|\varphi|\le\kappa_{\max}s$, $|y(S)|\le\kappa_{\max}S^2/2$. While
+$\kappa_{\max}s\le\pi/2$, $\sin$ is increasing, so $|\sin\varphi(s)|\le\sin(\kappa_{\max}s)$ and
+$|y(S)|\le\int_0^S\sin(\kappa_{\max}s)\,ds=(1-\cos\kappa_{\max}S)/\kappa_{\max}$.
+\end{proof}
+The tighter bound fails beyond $\pi/2$: a path that turns a quarter circle and then drives straight sideways gains one
+metre of offset per metre, more than the circle, which is already turning back. (An earlier version of this report
+claimed it up to $\pi$; the Lean proof needs $\pi/2$.) For $\kappa_{\max}=0.2$\,m$^{-1}$ and $S=1$\,m the offset is at
+most 0.1\,m: a car that has barely moved cannot have moved sideways.
 
 The sideways allowance for behaviour is therefore $D(\tau)=\min\big(\int_0^\tau\nu,\ \tfrac12\kappa_{\max}S^+(\tau)^2\big)+\mu$.
 
@@ -181,12 +195,13 @@ of $\hat\psi_k$, so Lemma~\ref{lem:rot} gives the half-dimensions. The initial c
   \item $w'+\eps_p$ is the box itself, slightly enlarged.
 \end{itemize}
 
-\begin{exercise}[A car in the next lane]\label{ex:lambda}
-A $3.89\times1.77$\,m car at 10\,m/s, foreseeable set ($a_{\max}=3.5$\,m/s$^2$). Compute $\Lambda_k$ at $\tau=0$ and
-at $\tau=1$\,s.
-\checkpoint{$\Lambda(0)=0+0.1+0.981+0.3=1.381$\,m; $S^+(1)=12.25$\,m, so $\Lambda(1)=0.612+0.2+0.981+0.3=2.093$\,m.
-The heading term is already the largest after one second.}
-\end{exercise}
+\paragraph{Example: a car in the next lane.} For a $3.89\times1.77$\,m car at 10\,m/s (foreseeable set,
+$a_{\max}=3.5$\,m/s$^2$): at $\tau=0$, $\Lambda=0+0.1+0.981+0.3=1.381$\,m. At $\tau=1$\,s, $S^+=10.5+\frac12\cdot3.5=12.25$\,m,
+$\sin(0.05)\cdot12.25=0.612$\,m and $D=0.1+0.1=0.2$\,m (the curvature cap, 15\,m, does not bind), so
+\begin{equation}\label{eq:lambda1}
+\Lambda(1\,\text{s})=0.612+0.2+0.981+0.3=2.093\ \text{m}.
+\end{equation}
+The heading term is already the largest after one second.
 
 \paragraph{Other published lateral assumptions.} No regulation states one ``foreseeable'' lateral speed. The
 alternatives, used in the sensitivity table of Section~\ref{sec:results}: IEEE 2846-style bounds from the UniD
@@ -208,10 +223,9 @@ The heading can then drift by $\bar\Delta(\tau)=\eps_\psi+\int_0^\tau\max_{v\in[
 region's sideways reach grows like $\int v^+\sin\bar\Delta$, plus the swing of the box about its rear axle. The full
 statement and proof are Proposition~1 of the T024 derivation. The key consequence is lesson L3:
 
-\begin{exercise}\label{ex:parked}
-Show that a parked car ($\hat v_k=0$) can turn only while it moves forward ($\omega\le\kappa_{\max}v$), so its
-sideways reach is zero until it has started to move.
-\end{exercise}
+In particular a parked car ($\hat v_k=0$) can turn only while it moves forward ($\omega\le\kappa_{\max}v$), so by
+Lemma~\ref{lem:curv-cap} its sideways move after a distance $S$ is at most $\kappa_{\max}S^2/2$: zero until it has
+started to move.
 
 \subsection{Pedestrians and other free movers}
 People can move in any direction, so the disk is the right shape for them.
@@ -223,11 +237,12 @@ If $\|c_k(t)-\hat c_k\|\le\eps_p$, $\|w_k(t)-\hat w_k\|\le\eps_v$, $\|\dot w_k\|
 \]
 \end{proposition}
 
-\begin{exercise}\label{ex:ped}
-Prove it: the first disk is Exercise~\ref{ex:taylor}, the second follows from the speed limit. Then explain why the
-ego misses the intersection whenever it misses either disk, so the margin to a pedestrian is the \emph{larger} of
-the two margins.
-\end{exercise}
+\begin{proof}
+The true centre is in the first disk by Lemma~\ref{lem:taylor} (with $a_p$), and in the second because it moved at
+most $v_{p,\max}\tau$ from a point within $\eps_p$ of $\hat c_k$. The body is within $r_k$ of its centre.
+\end{proof}
+If the ego region $E$ misses one disk $A$, it misses $A\cap B$, since $E\cap(A\cap B)\subseteq E\cap A$. So one positive
+margin suffices: the margin to a pedestrian is the \emph{larger} of the two.
 
 Values: walking, $a_p=0.6$\,m/s$^2$ and $v_{p,\max}=2.0$\,m/s (Koschi et al.), raised to the observed speed plus
 0.1\,m/s when a person is seen moving faster. Physical: sprinters, 6.5\,m/s$^2$ and 9.5\,m/s.
@@ -244,7 +259,7 @@ so their sideways motion is corrected rather than bounded by the RSS rule (T025)
   \item at $t$ the car may be up to $\lambda=0.375$\,m off its lane centre (the ``lateral wandering'' of UN R157)
     and moving sideways at up to 0.31\,m/s (IEEE 2846, UniD), so its angle to the lane is at most
     $\theta_m=\arcsin(0.31/v)$;
-  \item by Exercise~\ref{ex:pp-sol}, its sideways move relative to the lane is then bounded:
+  \item by the pure-pursuit solution~\eqref{eq:pp-sol}, its sideways move relative to the lane is then bounded:
     at most $1.043\lambda+0.322\,\theta_mL$.
 \end{itemize}
 

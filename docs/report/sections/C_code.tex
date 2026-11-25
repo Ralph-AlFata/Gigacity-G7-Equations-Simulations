@@ -18,21 +18,25 @@ Path & What it does \\
 \texttt{reference/alpamayo.py} & Alpamayo import (T012); command \texttt{horizon-reference} \\
 \texttt{horizon/config.py}, \texttt{configs/horizon.yaml} & the configuration of the equations (T013) \\
 \texttt{horizon/solver.py} & the \emph{baseline} disk solver (T013) \\
+\texttt{horizon/tube.py} & the ego's tracking tube: modules, exact discretisation, Theorem~\ref{thm:tube}, offline gains (T028); tests in \texttt{tests/test\_tube.py} \\
 \midrule
 \multicolumn{2}{l}{\emph{Prototypes (scripts)}} \\
 \texttt{scripts/spike\_t024\_object\_motion.py} & diagnosis: how objects move; why the baseline gives $H=0$ \\
 \texttt{scripts/t024\_worked\_examples.py} & scenes E1--E4, closed-form checks, E1 sensitivity \\
 \texttt{scripts/t024\_real\_data\_horizons.py} & boxes, regions, $\Hc$ and $\Hr$ on all plans, with variants \\
-\texttt{scripts/t025\_tracker\_models.py} & tube sweep, diagnosis of $\Hr=0$, pure-pursuit ego and others, fast regions, relevance filter \\
+\texttt{scripts/t025\_tracker\_models.py} & tube sweep, diagnosis of $\Hr=0$, pure pursuit for other drivers, fast regions, relevance filter \\
+\texttt{scripts/t026\_report\_numbers.py} & the numbers that came from one-off analyses of saved results \\
+\texttt{scripts/t028\_ego\_tube.py} & the derived tube: offline gains, validation against the nonlinear bicycle, $\Hc$ \\
 \midrule
 \multicolumn{2}{l}{\emph{Data and results}} \\
 \texttt{data/scene/<clip>/offline/} & \texttt{meta.json}, \texttt{ego.parquet}, \texttt{objects.parquet} \\
 \texttt{data/reference/<clip>/\allowbreak offline/recorded/} & \texttt{reference.parquet}: the stand-in plans \\
-\texttt{results/t014-baseline}, \texttt{t024-revised}, \texttt{t025-trackers} & outputs of the runs quoted in this report \\
+\texttt{results/t014-baseline}, \texttt{t024-revised}, \texttt{t025-trackers}, \texttt{t028-tube} & outputs of the runs quoted in this report \\
 \midrule
 \multicolumn{2}{l}{\emph{Documents}} \\
 \texttt{docs/GUIDE.md} & how to run the data and scene stages (dated 4 November: two clips then) \\
-\texttt{docs/derivation/horizon\_derivation.tex} & the full revised derivation with all proofs (T024) \\
+\texttt{docs/derivation/horizon\_derivation.tex} & the revised derivation with its proofs (T024); superseded on D1 and the ego tube \\
+\texttt{verification/} & Lean 4 proofs of this report's mathematics (T027) \\
 \texttt{tickets/} & every decision and spike, with its evidence \\
 \bottomrule
 \end{tabular}

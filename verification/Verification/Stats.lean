@@ -3,7 +3,7 @@ import Mathlib
 /-!
 # The rule of three
 
-Report: Section 9, Exercise 25. With no violation in `n` independent trials, any violation probability
+Report: Section 9, Lemma 9.1. With no violation in `n` independent trials, any violation probability
 `p` with `p n ≥ 3` would have produced that outcome with probability below 5 %; so `3/n` is (slightly
 above) the 95 % upper confidence bound.
 -/
@@ -30,7 +30,7 @@ lemma exp_neg_three_lt : Real.exp (-3) < 0.05 := by
   norm_num
   linarith
 
-/-- **Exercise 25 (rule of three).** If `p n ≥ 3`, the chance of `n` independent trials with no
+/-- **Lemma 9.1 (rule of three).** If `p n ≥ 3`, the chance of `n` independent trials with no
 violation is below 5 %. -/
 theorem rule_of_three {p : ℝ} {n : ℕ} (hp1 : p ≤ 1) (h3 : 3 ≤ p * n) : (1 - p) ^ n < 0.05 := by
   calc (1 - p) ^ n ≤ Real.exp (-(p * n)) := one_sub_pow_le_exp n hp1

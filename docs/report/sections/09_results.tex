@@ -1,8 +1,9 @@
 %======================================================================
 \section{Results so far}\label{sec:results}
 All results use the recorded stand-in plans, offline poses, five clips, one plan per tick: 1\,005 plans. They answer
-question A only. ``Foreseeable'' means lane-following vehicles with the RSS lateral response, $\eps_\psi=0.05$\,rad,
-$\rho=0.389$\,m and Assumption~\ref{ass:a2}, unless a row says otherwise.
+question A only. ``Foreseeable'' means lane-following vehicles with the RSS lateral response, $\eps_\psi=0.05$\,rad
+and Assumption~\ref{ass:a2}. The default ego tube is the one of Section~\ref{sec:tube}: pure pursuit $k=1.0$\,s, Xu
+steering, white localisation noise at Reid's bounds, with the linearisation margin.
 
 \subsection{Why the baseline gives $H=0$}
 The baseline gives $H=0$ for 52\% of the plans: 521 of 1\,005, in the T014 runner's run and in the T024 prototype
@@ -27,38 +28,76 @@ $H$ 0.72\,s $\to$ 0.85\,s), because $H=0$ is decided at $\tau=0$, where the grow
 Variant & $\Hc=0$ & median & mean & below 2.0\,s & below 1.2\,s \\
 \midrule
 baseline (PDF disks) & 52\% & 0.00 & 0.72 & 87\% & 75\% \\
-\textbf{revised, foreseeable (default)} & \textbf{6\%} & \textbf{1.25} & \textbf{1.43} & \textbf{70\%} & \textbf{46\%} \\
-\quad ego tube $\rho=0.2$\,m & 2\% & 1.40 & 1.57 & 68\% & 37\% \\
-\quad ego tube $\rho=0$ (perfect ego) & 1\% & 1.60 & 1.71 & 66\% & 24\% \\
-\quad lane map ($\eps_\psi=0$) & 5\% & 1.80 & 1.76 & 55\% & 28\% \\
-\quad option Y (stopped vehicles yield) & 5\% & 1.65 & 1.75 & 56\% & 38\% \\
-\quad lane map and option Y & 5\% & 2.05 & 2.04 & 42\% & 23\% \\
-revised, physical set & 6\% & 0.55 & 0.76 & 99\% & 73\% \\
+\textbf{revised, foreseeable, derived ego tube} & \textbf{4\%} & \textbf{1.00} & \textbf{1.24} & \textbf{75\%} & \textbf{55\%} \\
+\quad lane map ($\eps_\psi=0$) & 3\% & 1.25 & 1.41 & 71\% & 48\% \\
+\quad option Y (stopped vehicles yield) & 4\% & 1.15 & 1.41 & 68\% & 51\% \\
+\quad lane map and option Y & 3\% & 1.35 & 1.54 & 64\% & 45\% \\
+revised, physical set & 6\% & 0.55 & 0.73 & 99\% & 74\% \\
+\midrule
+\multicolumn{6}{l}{\emph{For comparison, other ego tubes (foreseeable set)}} \\
+\quad constant $\rho=0.389$\,m (T024 placeholder) & 6\% & 1.25 & 1.43 & 70\% & 46\% \\
+\quad no tube at all ($\rho=0$, a perfect ego) & 1\% & 1.60 & 1.71 & 66\% & 24\% \\
 \bottomrule
 \end{tabular}
 \caption{$\Hc$ in seconds on all 1\,005 plans. ``Below 2.0\,s / 1.2\,s'': below the inference time with four cameras
-/ the front camera only. Computed by \texttt{t026\_report\_numbers.py}, part 2, from the saved results of
-\texttt{t024\_real\_data\_horizons.py} and \texttt{t025\_tracker\_models.py}; 0.05\,s grid.}
+/ the front camera only. Sources: \texttt{t028\_ego\_tube.py} (parts ``variants'' and ``horizon'') and, for the baseline,
+\texttt{t026\_report\_numbers.py}; 0.05\,s grid.}
 \label{tab:hc}
 \end{table}
 
 \paragraph{Reading the table.}
 \begin{itemize}[leftmargin=*]
-  \item \textbf{Boxes fix the geometry.} $\Hc=0$ drops from 52\% to 6\%; the median goes from 0 to 1.25\,s. Per plan,
-    $\Hc$ is longer than the baseline's $H$ for 76\% of the plans, equal for 11\%, shorter for 13\%.
-  \item \textbf{The shorter ones are mostly the highway clip} \texttt{ca823746} (55\% of its plans; median 2.05\,s
-    against 2.14\,s). At highway gaps the disks no longer dominate, and the foreseeable set lets a lead brake at
-    10\,m/s$^2$ and others accelerate at 3.5\,m/s$^2$, more than the baseline's 2\,m/s$^2$.
-  \item \textbf{The remaining $\Hc=0$ plans} are known artefacts or genuine: the ego labelled as an object in clip
-    \texttt{23958e60} (ticks 2--9), the zero-length plan at each clip's last tick, and two stretches of
-    \texttt{b4d979af} where the nearly stopped ego has pedestrians within 1\,m and a car creeping 0.7--1.2\,m
-    alongside.
-  \item \textbf{What lengthens $\Hc$ further} are choices, not fitted numbers: a lane map, option Y, and a tighter
-    ego tube (the controller). Together, a lane map and option Y bring the median to 2.05\,s.
-  \item \textbf{Against the inference time:} with the default, 70\% of plans have $\Hc$ below 2.0\,s and 46\% below
+  \item \textbf{Boxes fix the geometry.} $\Hc=0$ drops from 52\% to 4\%, and the median rises from 0 to 1.00\,s.
+  \item \textbf{The derived tube costs 0.25\,s of median} against the constant placeholder. That is the price of the
+    worst-case localisation error, which at Reid's 0.29\,m bound dominates the tube (Table~\ref{tab:inv}). A perfect
+    ego would gain 0.6\,s.
+  \item \textbf{The remaining $\Hc=0$ plans} are known artefacts or genuine:
+    \begin{itemize}[nosep]
+      \item the ego labelled as an object in clip \texttt{23958e60} (ticks 2--9);
+      \item the zero-length plan at each clip's last tick;
+      \item two stretches of \texttt{b4d979af} where the nearly stopped ego has pedestrians within 1\,m and a car
+        creeping 0.7--1.2\,m alongside.
+    \end{itemize}
+  \item \textbf{What lengthens $\Hc$ further} are choices, not fitted numbers: a lane map, option Y, a better
+    controller or localisation (the tube). Together, a lane map and option Y bring the median to 1.35\,s.
+  \item \textbf{Against the inference time:} with the default, 75\% of plans have $\Hc$ below 2.0\,s and 55\% below
     1.2\,s. Whether that is a problem depends on how the scheduler and the safety layer use it; it is the number
     question A was asked for.
 \end{itemize}
+
+\subsection{The ego tube}
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{all plans (1\,005)} & \multicolumn{2}{c}{urban, $v\le50$\,km/h (804)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Ego tube & median $\Hc$ & sideways tube & median $\Hc$ & sideways tube \\
+\midrule
+PP $k=1.0$\,s, Xu; white (default) & 1.00 & 1.83\,m & 0.75 & 1.76\,m \\
+PP $k=1.0$\,s, Xu; band-limited 1\,s & 1.15 & 1.11\,m & 0.95 & 1.08\,m \\
+PP $k=1.0$\,s, Xu; band-limited 5\,s & 1.20 & 0.80\,m & 1.00 & 0.78\,m \\
+PP $k=1.0$\,s, Xu; white, Reid's 95\,\% bounds & 1.20 & 0.86\,m & 1.10 & 0.82\,m \\
+MIT Talos; white & 1.10 & 1.13\,m & 0.90 & 1.02\,m \\
+Autoware; white & 1.10 & 1.25\,m & 0.93 & 1.19\,m \\
+PP $k=0.46$\,s, Xu (unstable) & 0.90 & 53.9\,m & 0.60 & 24.2\,m \\
+\midrule
+constant $\rho=0.389$\,m (T024) & 1.25 & 0.39\,m & 1.15 & 0.39\,m \\
+no tube & 1.60 & 0 & 1.50 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{$\Hc$ [s] with the derived ego tube, by controller and localisation model (\texttt{t028\_ego\_tube.py}, part
+``horizon''). ``Sideways tube'': the across-track enlargement of~\eqref{eq:ego-region} at its largest over the plan,
+median over plans. Computing the tube takes 3--4\,ms per plan.}
+\label{tab:tube-hc}
+\end{table}
+
+The tube is set by two things that are not yet known: the localisation system (its bound and how its error evolves)
+and the controller. The worst-case model, with Reid's requirement and an error that may jump at every step, gives the
+most conservative number. A localisation error that drifts (band-limited), or a tighter bound, recovers 0.15--0.2\,s of
+median. Urban plans have shorter horizons than the highway clip throughout.
 
 \subsection{Four hand-made scenes}
 \begin{table}[h]
@@ -74,8 +113,8 @@ E3 pedestrian crossing towards the path, plan 10\,m/s & 2.00 & 1.65 & 2.95 & 2.9
 E4 parked car 15\,m ahead, 3\,m to the side, 10\,m/s & 0.76 & 0.84 & 1.05 & capped \\
 \bottomrule
 \end{tabular}
-\caption{$\Hc$ [s] in four scenes (\texttt{t024\_worked\_examples.py}, 0.01\,s grid). E3: a pedestrian at $(30,-8)$\,m
-walking towards the path at 1.5\,m/s.}
+\caption{$\Hc$ [s] in four scenes (\texttt{t024\_worked\_examples.py}, 0.01\,s grid, with the constant ego tube
+$\rho=0.389$\,m of T024). E3: a pedestrian at $(30,-8)$\,m walking towards the path at 1.5\,m/s.}
 \label{tab:examples}
 \end{table}
 
@@ -97,11 +136,8 @@ $\eps_\psi$ & RSS lateral & IEEE 2846 / UniD & lane change (R79) & cut-in (R157)
 \label{tab:e1}
 \end{table}
 
-\subsection{The tracker models (T025)}
-\paragraph{The ego.} Table~\ref{tab:pp-ego} in Section~\ref{sec:pp}: pure pursuit keeps the error from accumulating
-but peaks early, so $\Hc$ is slightly shorter (median 1.15--1.30\,s against 1.25\,s).
-
-\paragraph{Other drivers.} Section~\ref{sec:pp-others}:
+\subsection{Other drivers as trackers (T025)}
+Section~\ref{sec:pp-others}, with the constant ego tube $\rho=0.389$\,m of T024:
 \begin{table}[h]
 \centering
 \small

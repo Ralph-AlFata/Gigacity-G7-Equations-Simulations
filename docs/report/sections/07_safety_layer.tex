@@ -16,14 +16,13 @@ In words: the longest the plan can be followed and still leave a clean stop avai
 came with it: contacts while the ego is already at rest do not count (passive safety), and optionally cars beside the
 ego keep their lane during its stop (option A3).
 
-\begin{exercise}[$\Hr$ for car following]\label{ex:hr-follow}
-In the set-up of Exercise~\ref{ex:follow}, the ego switches at $s$ and stops after a further $v_e^2/(2b_e)$. Show
-that, with $b_e\le b_{\max}$, the worst instant is the ego's stop, and
-\[
-\Hr=\frac{1}{v_e}\Big[g-m+\frac{(v_f^-)^2}{2b_{\max}}-\frac{v_e^2}{2b_e}\Big]_+ .
-\]
-\checkpoint{the same numbers with $b_e=4$: $\Hr=(4-0.689+0.6125-2)/4=0.481$\,s. The solver gives 0.48\,s.}
-\end{exercise}
+For car following (Proposition~\ref{prop:follow}) with $b_e\le b_{\max}$: the lead starts no faster and brakes at least
+as hard and earlier, so it is never faster than the ego and the gap shrinks until the ego stops, at
+$v_es+v_e^2/(2b_e)$ ahead. That is the worst instant, and requiring it to stay short of the lead's stopped rear gives
+\begin{equation}\label{eq:hr-follow}
+\Hr=\frac{1}{v_e}\Big[g-m+\frac{(v_f^-)^2}{2b_{\max}}-\frac{v_e^2}{2b_e}\Big]_+ ,
+\end{equation}
+$(4-0.689+0.6125-2)/4=0.481$\,s with the numbers of scene E2 (the solver gives 0.48\,s).
 
 \subsection{What $\Hr$ looked like on our data}
 $\Hr$ is strict: it is 0 for 64\% of the 1\,005 plans (default foreseeable set), against 6\% for $\Hc$. The stop it

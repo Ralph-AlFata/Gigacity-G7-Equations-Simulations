@@ -3,7 +3,7 @@ import Mathlib
 /-!
 # The plane, headings and the chord identity
 
-Report: Section 4 (geometry toolbox), Exercise 3 (chord identity).
+Report: Section 4 (geometry toolbox), Lemma 4.1 (chord identity).
 
 The plane is modelled as `ℂ`: its norm is the Euclidean length, a point `x + y i` is `(x, y)`, and
 rotating a vector by `φ` is multiplying it by `h φ = e^{iφ}`.
@@ -34,7 +34,7 @@ lemma h_eq (θ : ℝ) : h θ = (Real.cos θ : ℂ) + (Real.sin θ : ℂ) * I := 
       Complex.I_im]
     ring
 
-/-- **Chord identity** (Exercise 3): `‖h a − h b‖ = 2 |sin((a − b)/2)|`. -/
+/-- **Chord identity** (Lemma 4.1): `‖h a − h b‖ = 2 |sin((a − b)/2)|`. -/
 theorem chord (a b : ℝ) : ‖h a - h b‖ = 2 * |Real.sin ((a - b) / 2)| := by
   have key : h a - h b = h b * (exp (I * ((a - b : ℝ) : ℂ)) - 1) := by
     have e : exp ((a : ℂ) * I) = exp ((b : ℂ) * I) * exp (I * ((a - b : ℝ) : ℂ)) := by
@@ -43,7 +43,7 @@ theorem chord (a b : ℝ) : ‖h a - h b‖ = 2 * |Real.sin ((a - b) / 2)| := by
   rw [key, norm_mul, norm_h, one_mul, norm_exp_I_mul_ofReal_sub_one]
   simp [Real.norm_eq_abs]
 
-/-- Rotating a vector `r` by `φ` moves its tip by `2 |sin(φ/2)| ‖r‖` (second half of Exercise 3). -/
+/-- Rotating a vector `r` by `φ` moves its tip by `2 |sin(φ/2)| ‖r‖` (second half of Lemma 4.1). -/
 theorem rotate_moves (φ : ℝ) (r : ℂ) : ‖h φ * r - r‖ = 2 * |Real.sin (φ / 2)| * ‖r‖ := by
   have : h φ * r - r = (h φ - h 0) * r := by simp [h, sub_mul]
   rw [this, norm_mul, chord, sub_zero]

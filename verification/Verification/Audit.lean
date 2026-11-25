@@ -23,3 +23,6 @@ Run: `lake env lean Verification/Audit.lean`. -/
 #print axioms Horizon.rule_of_three
 #print axioms Horizon.Checkpoints.e1_contact_horizon
 #print axioms Horizon.Checkpoints.rho_bounds
+#print axioms Horizon.zonotope_step
+#print axioms Horizon.zonotope_abs_le
+#print axioms Horizon.zonotope_extent_attained

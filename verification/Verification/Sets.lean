@@ -3,8 +3,7 @@ import Verification.Plane
 /-!
 # Inflated sets
 
-Report: Section 4, Lemma 4.1 and Exercise 4 (margins add); Proposition 6.3 and Exercise 20 (the
-pedestrian's two disks).
+Report: Section 4, Lemma 4.2 (inflated sets: margins add); Proposition 6.5 (the pedestrian's two disks).
 -/
 
 open Complex Set
@@ -14,7 +13,7 @@ namespace Horizon
 /-- `A ⊕ D_a`: every point within distance `a` of `A`. -/
 def inflate (A : Set ℂ) (a : ℝ) : Set ℂ := {z | ∃ x ∈ A, ‖z - x‖ ≤ a}
 
-/-- **Lemma 4.1 (inflated sets).** `A ⊕ D_a` and `B ⊕ D_b` share a point exactly when some
+/-- **Lemma 4.2 (inflated sets).** `A ⊕ D_a` and `B ⊕ D_b` share a point exactly when some
 `x ∈ A`, `y ∈ B` are within `a + b` of each other: margins add.
 (The report states it with `dist(A, B)`, the minimum over pairs, which exists for compact sets; this
 pointwise form is the content of the lemma and needs no compactness.) -/
@@ -57,7 +56,7 @@ theorem inflate_disjoint_iff {A B : Set ℂ} {a b : ℝ} (ha : 0 ≤ a) (hb : 0 
   rw [← not_nonempty_iff_eq_empty, inflate_meet_iff ha hb]
   simp only [not_exists, not_and, not_le]
 
-/-- **The pedestrian's two disks** (Exercise 20): if the ego region misses either disk, it misses their
+/-- **The pedestrian's two disks** (after Proposition 6.5): if the ego region misses either disk, it misses their
 intersection, so the margin to a pedestrian is the larger of the two margins. -/
 theorem miss_inter_of_miss_either {E D₁ D₂ : Set ℂ} (h : E ∩ D₁ = ∅ ∨ E ∩ D₂ = ∅) :
     E ∩ (D₁ ∩ D₂) = ∅ := by

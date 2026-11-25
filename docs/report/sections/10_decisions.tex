@@ -28,13 +28,20 @@ D1: the deadline & $\Hc$, with a fast safety layer owning the reaction & 24 Nov.
   \item[D5. Switch latency] $\Delta_{\mathrm{sw}}$ (0.1\,s assumed): subtract it from the deadline, or leave it to the
     safety layer (Section~\ref{sec:safety-layer}). The fallback braking $b_e$ is now the safety
     layer's business.
-  \item[D6. The ego tube] $\rho_p$, $\bar e_\theta$: from the specification of the controller that will drive the car,
-    turned into a tube by the simulation of Section~\ref{sec:pp} (worth up to 0.35\,s of median $\Hc$).
+  \item[D6. The ego tube] derived in Section~\ref{sec:tube} for a stand-in controller (pure pursuit) and sourced
+    actuator and localisation bounds. It needs the specification of the controller and localisation that will
+    actually drive the car; each is a module. The tube is worth up to 0.6\,s of median $\Hc$ (Table~\ref{tab:tube-hc}).
+  \item[D7. The localisation error's time structure.] White (it may jump every step: the worst case, default) or
+    band-limited with a time constant $T_n$ (0.15--0.2\,s more median $\Hc$). No source gives it; the localisation
+    system's specification should.
+  \item[D8. The along-track tube] $\rho_{\mathrm{lon}}=0.2$\,m is still an assumption. A longitudinal module (speed
+    controller, its actuator, odometry and localisation errors) can be derived the same way as the lateral one.
 \end{description}
 
 \subsection{Next steps (proposed)}
 \begin{enumerate}[leftmargin=*]
   \item Diagnose what limits $\Hc$ on our plans, as was done for $\Hr$.
+  \item Derive the along-track tube (D8), and replace the stand-in controller when the real one is known (D6).
   \item Move the box geometry, the regions and $\Hc$ from the prototype into the package, as a solver method next to
     the baseline (with the fast region computation of T025).
   \item Merge the runner (T014), then build the safety check (T015) with the same boxes, and answer question B.

@@ -24,7 +24,6 @@
 \theoremstyle{definition}
 \newtheorem{definition}[lemma]{Definition}
 \newtheorem{assumption}[lemma]{Assumption}
-\newtheorem{exercise}{Exercise}
 \theoremstyle{remark}
 \newtheorem{remark}[lemma]{Remark}
 
@@ -46,11 +45,10 @@
 \let\UnderscoreOrig\_
 \renewcommand{\_}{\UnderscoreOrig\allowbreak}
 \emergencystretch=3em
-\newcommand{\checkpoint}[1]{\par\noindent\textit{Checkpoint:} #1}
 \newcommand{\status}[1]{\begin{center}\fbox{\parbox{0.92\linewidth}{\small #1}}\end{center}}
 
 \title{The clearance horizon $H$\\[4pt]\large A report from first principles: the car, the other road users,\\ the horizon, and the system around it}
-\author{T026 --- written for Ralph, to be read with a pencil}
+\author{Tickets T026--T028}
 \date{25 November 2026}
 
 \begin{document}
@@ -58,12 +56,12 @@
 \begin{abstract}
 A car asks a shared server for a new driving plan, and the server is slow (one to two seconds per plan). The car
 therefore has to say how long its current plan stays usable: the \emph{clearance horizon} $H$. This report builds
-the whole picture from nothing. It starts with the coordinate frames and the data, then models the ego car (a
-kinematic bicycle that tracks the plan), then the other road users (regions that contain them under stated
-assumptions), then the geometry that decides whether two regions touch, and finally the horizon itself and how it
-is checked. Each step is derived, and the derivations you should redo yourself are marked as numbered exercises
-with a number to check your result against; full solutions are in Appendix~\ref{app:solutions}. The last part
-collects every result we have so far, what is built and what is only a prototype, and the decisions still open.
+the whole picture from first principles. It starts with the coordinate frames and the data. It then models the ego car
+as a kinematic bicycle that tracks the plan in closed loop, and derives offline a bound on how far it can stray (its
+tracking tube). It models the other road users by regions that contain them under stated assumptions, and gives the
+geometry that decides whether two regions touch. Finally it defines the horizon, proves what it guarantees, and
+describes how it will be checked against the truth. Every step is derived in the text. The last part collects every
+result so far, what is built and what is only a prototype, and the decisions still open.
 \end{abstract}
 \tableofcontents
 
@@ -82,6 +80,5 @@ collects every result we have so far, what is built and what is only a prototype
 \input{sections/A_notation}
 \input{sections/B_parameters}
 \input{sections/C_code}
-\input{sections/D_solutions}
 \input{sections/Z_references}
 \end{document}

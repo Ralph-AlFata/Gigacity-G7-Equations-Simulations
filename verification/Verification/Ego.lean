@@ -3,8 +3,8 @@ import Verification.Plane
 /-!
 # The ego car
 
-Report: Section 5. Lemma 5.1 (ego body under tracking error), Exercise 9 (velocity mismatch and the
-baseline's open-loop allowance `ρ₀ + q̄ τ`).
+Report: Section 5. Lemma 5.1 (ego body under tracking error, isotropic form), Eq. (6) and Section 5.3
+(velocity mismatch and the baseline's open-loop allowance `ρ₀ + q̄ τ`).
 -/
 
 open Complex Real Set
@@ -26,7 +26,7 @@ theorem ego_body {p pr r : ℂ} {θ ψ ρp e R : ℝ}
     _ ≤ ρp + 2 * Real.sin (e / 2) * R := by
         gcongr
 
-/-- **Velocity mismatch** (Exercise 9, first part): for speeds `v`, `vr ≥ 0` along headings `θ`, `ψ`,
+/-- **Velocity mismatch** (Eq. (6)): for speeds `v`, `vr ≥ 0` along headings `θ`, `ψ`,
 `‖v h(θ) − vr h(ψ)‖ ≤ |v − vr| + 2 vr |sin((θ − ψ)/2)|`. -/
 theorem velocity_mismatch (v vr θ ψ : ℝ) (hvr : 0 ≤ vr) :
     ‖(v : ℂ) * h θ - (vr : ℂ) * h ψ‖ ≤ |v - vr| + 2 * vr * |Real.sin ((θ - ψ) / 2)| := by
@@ -38,7 +38,7 @@ theorem velocity_mismatch (v vr θ ψ : ℝ) (hvr : 0 ≤ vr) :
           Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hvr]
         ring
 
-/-- **Open-loop growth** (Exercise 9, second part): if the position error starts within `ρ₀` and its
+/-- **Open-loop growth** (Section 5.3): if the position error starts within `ρ₀` and its
 rate of change never exceeds `q`, then after `τ` it is within `ρ₀ + q τ`. -/
 theorem open_loop {err err' : ℝ → ℂ} {ρ₀ q T : ℝ}
     (hd : ∀ s, HasDerivAt err (err' s) s) (h0 : ‖err 0‖ ≤ ρ₀)
@@ -51,7 +51,7 @@ theorem open_loop {err err' : ℝ → ℂ} {ρ₀ q T : ℝ}
     (fun s _ => (hd s).continuousAt.continuousWithinAt)
     (fun s _ => (hd s).hasDerivWithinAt) (by simpa using h0) hB hq hτ
 
-/-- **The baseline's ego allowance** (Exercise 9): a car and its plan both move along their headings,
+/-- **The baseline's ego allowance** (Section 5.3): a car and its plan both move along their headings,
 `ṗ = v h(θ)`, `ṗref = vref h(ψ)`. If `|v − vref| ≤ ēv`, `0 ≤ vref ≤ v̄`, `|θ − ψ| ≤ ēθ ≤ π` and the
 error starts within `ρ₀`, then `‖p τ − pref τ‖ ≤ ρ₀ + q̄ τ` with `q̄ = ēv + 2 v̄ sin(ēθ/2)`. -/
 theorem baseline_allowance {p pr : ℝ → ℂ} {v vr θ ψ : ℝ → ℝ} {ρ₀ ev vbar eθ T : ℝ}

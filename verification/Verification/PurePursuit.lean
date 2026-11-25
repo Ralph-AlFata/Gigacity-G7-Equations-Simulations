@@ -3,18 +3,18 @@ import Verification.Plane
 /-!
 # Pure pursuit
 
-Report: Section 5.5. Exercise 11 (the pure-pursuit curvature `κ = 2 sin α / L`), Exercise 13 (the
-solution of the linearised error equation, its overshoot and its peak).
+Report: Section 5.5. Eq. (9) (the pure-pursuit curvature `κ = 2 sin α / L`), Eqs. (11)–(12) (the
+solution of the linearised error equation on a straight path, its overshoot and its peak).
 
-The linearisation itself (Exercise 12: small angles, `y_g ≈ −(e + L e_θ)`) is a modelling step and is
-not formalised; what is proved is everything that follows from the linear equation.
+The linearisation itself (small angles, `y_g ≈ y_L − e − L e_θ`) is a modelling step and is not
+formalised; what is proved is everything that follows from the linear equation.
 -/
 
 open Complex Real
 
 namespace Horizon
 
-/-- **Exercise 11 (pure-pursuit curvature).** The circle of radius `R` tangent to the heading `θ` at the
+/-- **Eq. (9) (pure-pursuit curvature).** The circle of radius `R` tangent to the heading `θ` at the
 rear axle `p` (centre `p + R i h(θ)`, on the left) passes through the goal point `p + L h(θ + α)`
 exactly when `L = 2 R sin α`, i.e. its curvature is `1/R = 2 sin α / L`. -/
 theorem pp_circle (p : ℂ) (θ α L R : ℝ) (hL : 0 < L) (hR : 0 < R) :
@@ -64,7 +64,7 @@ noncomputable def ppErr' (L e₀ θ₀ s : ℝ) : ℝ :=
   Real.exp (-(1 / L) * s) * ((1 / L) * ((e₀ + L * θ₀) - e₀) * Real.cos (1 / L * s)
     + -(1 / L) * (e₀ + (e₀ + L * θ₀)) * Real.sin (1 / L * s))
 
-/-- **Exercise 13 (solving it).** `e` solves `e'' + (2/L) e' + (2/L²) e = 0` with `e(0) = e₀` and
+/-- **Eqs. (11)–(12) (solving it).** `e` solves `e'' + (2/L) e' + (2/L²) e = 0` with `e(0) = e₀` and
 `e'(0) = θ₀`. -/
 theorem pp_solution (L e₀ θ₀ : ℝ) (hL : 0 < L) :
     (∀ s, HasDerivAt (ppErr L e₀ θ₀) (ppErr' L e₀ θ₀ s) s) ∧
@@ -83,7 +83,7 @@ theorem pp_solution (L e₀ θ₀ : ℝ) (hL : 0 < L) :
     field_simp
     ring
 
-/-- **Overshoot** (Exercise 13a): from an offset alone, at `x = π` the error is `−e₀ e^{−π}`
+/-- **Overshoot** (after Eq. (12)): from an offset alone, at `x = π` the error is `−e₀ e^{−π}`
 (about 4.3 % of `e₀`, on the other side). -/
 theorem pp_overshoot (L e₀ : ℝ) (hL : 0 < L) : ppErr L e₀ 0 (Real.pi * L) = -e₀ * Real.exp (-Real.pi) := by
   have hL0 : L ≠ 0 := hL.ne'
@@ -92,7 +92,7 @@ theorem pp_overshoot (L e₀ : ℝ) (hL : 0 < L) : ppErr L e₀ 0 (Real.pi * L) 
   simp only [ppErr, hx, hx', Real.cos_pi, Real.sin_pi]
   ring
 
-/-- **Peak** (Exercise 13b): from a heading error alone, the error is stationary at `x = π/4`, where it
+/-- **Peak** (after Eq. (12)): from a heading error alone, the error is stationary at `x = π/4`, where it
 equals `L θ₀ e^{−π/4} sin(π/4) = L θ₀ e^{−π/4} √2 / 2 ≈ 0.322 L θ₀`. -/
 theorem pp_peak (L θ₀ : ℝ) (hL : 0 < L) :
     ppErr' L 0 θ₀ (L * (Real.pi / 4)) = 0 ∧

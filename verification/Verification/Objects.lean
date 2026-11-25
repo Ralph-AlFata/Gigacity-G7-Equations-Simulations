@@ -3,8 +3,8 @@ import Verification.Ego
 /-!
 # The other road users
 
-Report: Section 6. Exercise 14 (the baseline's object bound), Exercise 15 (stopping distance),
-Proposition 6.2 (the projection step of the lane-following region), Exercise 17 (curvature cap).
+Report: Section 6. Lemma 6.1 (the baseline's object bound), Eq. (17) (stopping distance),
+Proposition 6.4 (the projection step of the lane-following region), Lemma 6.3 (curvature cap).
 -/
 
 open Complex Real Set
@@ -22,7 +22,7 @@ lemma cos_le_cos_of_abs_le {x e : ℝ} (hx : |x| ≤ e) (he : e ≤ π) : Real.c
   rw [← Real.cos_abs x]
   exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg x) he hx
 
-/-- **The baseline's object bound** (Exercise 14). If the object's position and velocity at `t` are
+/-- **The baseline's object bound** (Lemma 6.1). If the object's position and velocity at `t` are
 known to within `εp`, `εv`, and its acceleration never exceeds `a` in any direction, then its centre
 stays within `εp + εv τ + a τ²/2` of the constant-velocity prediction `ĉ + τ ŵ`. -/
 theorem object_taylor {c w wd : ℝ → ℂ} {chat what : ℂ} {εp εv a T : ℝ}
@@ -60,7 +60,7 @@ theorem object_taylor {c w wd : ℝ → ℂ} {chat what : ℂ} {εp εv a T : �
     _ ≤ a * τ ^ 2 / 2 + εp + τ * εv := by gcongr; exact hg_le τ hτ
     _ = εp + εv * τ + a * τ ^ 2 / 2 := by ring
 
-/-- **Stopping distance** (Exercise 15): braking from speed `u` at `b > 0` covers `u² / (2b)`. -/
+/-- **Stopping distance** (Eq. (17)): braking from speed `u` at `b > 0` covers `u² / (2b)`. -/
 theorem stopping_distance {u b : ℝ} (hb : 0 < b) :
     ∫ s in (0 : ℝ)..(u / b), (u - b * s) = u ^ 2 / (2 * b) := by
   have hF : ∀ s ∈ uIcc 0 (u / b), HasDerivAt (fun s => u * s - b * s ^ 2 / 2) (u - b * s) s := by
@@ -74,7 +74,7 @@ theorem stopping_distance {u b : ℝ} (hb : 0 < b) :
   field_simp
   ring
 
-/-- **Projection step of Proposition 6.2 (lane-following region).** The centre moves a distance
+/-- **Projection step of Proposition 6.4 (lane-following region).** The centre moves a distance
 `d ∈ [S⁻, S⁺]` along its true heading line, which is tilted by `δ`, `|δ| ≤ ε ≤ π/2`, against the
 estimated heading, plus at most `D` sideways. In the estimated object frame the displacement
 `z = (d + l i) h(δ)` then satisfies the bounds of the proposition:
@@ -122,7 +122,7 @@ theorem lane_projection {d l δ Sm Sp D ε : ℝ} (hSm : 0 ≤ Sm) (hd : Sm ≤ 
     calc |d * Real.sin δ + l * Real.cos δ| ≤ |d * Real.sin δ| + |l * Real.cos δ| := abs_add_le _ _
       _ ≤ Real.sin ε * Sp + D := by linarith
 
-/-- **Curvature cap** (Exercise 17). A path starting along a line whose heading `φ` turns by at most
+/-- **Curvature cap** (Lemma 6.3). A path starting along a line whose heading `φ` turns by at most
 `κ` per metre (`|φ(s)| ≤ κ s`) is, after arc length `σ`, at most `κ σ² / 2` from that line. -/
 theorem curvature_cap {y φ : ℝ → ℝ} {κ S : ℝ}
     (hy : ∀ s, HasDerivAt y (Real.sin (φ s)) s) (hy0 : y 0 = 0)

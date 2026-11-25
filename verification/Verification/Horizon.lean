@@ -3,7 +3,7 @@ import Verification.Objects
 /-!
 # The contact horizon `H_c`
 
-Report: Section 7. Definition 7.2 (`H_c`), Theorem 7.3 (its guarantee), Exercise 22 (car following
+Report: Section 7. Definition 7.2 (`H_c`), Theorem 7.3 (its guarantee), Proposition 7.4 (car following
 in closed form).
 -/
 
@@ -82,7 +82,7 @@ lemma Sminus_after_stop (hb : 0 < b) (hstop : vf / b ≤ τs) : Sminus vf b τs 
     ring
   · rfl
 
-/-- **Exercise 22, part 1: clear before `τs`.** The ego (front at `ve τ`, margin `m`) follows a lead
+/-- **Proposition 7.4, part 1: clear before `τs`.** The ego (front at `ve τ`, margin `m`) follows a lead
 whose rear starts `g` ahead and travels at least `S⁻`. With `vf ≤ ve` and the lead stopped by `τs`,
 where `ve τs = g − m + vf²/(2b)`, the regions are strictly apart at every `τ ∈ [0, τs)`. -/
 theorem following_clear (hb : 0 < b) (hvf : 0 ≤ vf) (hve : vf ≤ ve) (hve0 : 0 < ve)
@@ -112,7 +112,7 @@ theorem following_clear (hb : 0 < b) (hvf : 0 ≤ vf) (hve : vf ≤ ve) (hve0 : 
     have : ve * τ < ve * τs := mul_lt_mul_of_pos_left hτ hve0
     linarith
 
-/-- **Exercise 22, part 2: contact at `τs`.** So `H_c = τs = (g − m + vf²/(2b)) / ve`. -/
+/-- **Proposition 7.4, part 2: contact at `τs`.** So `H_c = τs = (g − m + vf²/(2b)) / ve`. -/
 theorem following_contact (hb : 0 < b) (hstop : vf / b ≤ τs)
     (hτs : ve * τs = g - m + vf ^ 2 / (2 * b)) :
     ve * τs = g - m + Sminus vf b τs := by

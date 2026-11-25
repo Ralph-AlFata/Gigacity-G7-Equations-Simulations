@@ -20,12 +20,12 @@ this report is newer: the deadline now uses the contact horizon $\Hc$, not the r
   \item every result so far (Section~\ref{sec:results}), and the open decisions (Section~\ref{sec:decisions}).
 \end{enumerate}
 
-\paragraph{Exercises.} Numbered exercises ask you to derive a step yourself. Each states the set-up and the target
-and, where possible, gives a \emph{checkpoint}: a number your derivation should reproduce. Solutions are in
-Appendix~\ref{app:solutions}. The exercises are small on purpose: each one is a single idea.
+\paragraph{Derivations.} Every result is derived where it is used, and the numbers that follow from it are worked
+out in the text. The mathematics is also checked by machine: the Lean proofs in \texttt{verification/} (ticket T027;
+Appendix~\ref{app:code}) cover the lemmas, propositions and numerical results marked there.
 
 \paragraph{Where numbers come from.} No number in this report is typed from memory. Each number is either printed by
-one of the five scripts below, named where the number is used, or taken from a ticket or a published source named
+one of the six scripts below, named where the number is used, or taken from a ticket or a published source named
 where it is used (for example T009's velocity noise, or a braking value from the literature):
 \begin{center}
 \small
@@ -36,7 +36,8 @@ Script & What it prints \\
 \texttt{scripts/spike\_t024\_object\_motion.py} & how objects really move in our clips; why the baseline gives $H=0$ \\
 \texttt{scripts/t024\_worked\_examples.py} & four hand-made scenes E1--E4, on a 0.01\,s grid \\
 \texttt{scripts/t024\_real\_data\_horizons.py} & the revised horizons on all 1\,005 plans \\
-\texttt{scripts/t025\_tracker\_models.py} & tube sweep, pure-pursuit models (\texttt{results/t025-trackers/run.log}) \\
+\texttt{scripts/t025\_tracker\_models.py} & tube sweep, pure pursuit for other drivers (\texttt{results/t025-trackers/run.log}) \\
+\texttt{scripts/t028\_ego\_tube.py} & the derived ego tube, its validation and $\Hc$ with it (\texttt{results/t028-tube/}) \\
 \texttt{scripts/t026\_report\_numbers.py} & the numbers that came from one-off analyses of the saved results: the $H=0$ counts, the ``below 1.2\,s'' shares, the diagnosis of $\Hr=0$, the pure-pursuit checks, timings \\
 \bottomrule
 \end{tabular}
@@ -50,9 +51,11 @@ Script & What it prints \\
     (T011); the Alpamayo import (T012); the configuration and the \emph{baseline} disk solver (T013).
   \item \textbf{Open pull requests:} the runner that computes one $H$ per plan (T014, PR \#17); the revised
     derivation and its prototype (T024, PR \#18).
-  \item \textbf{Local branches, not pushed:} the tracker-model spike (T025) and this report (T026).
+  \item \textbf{Local branches, not pushed:} the tracker-model spike (T025), this report (T026), the Lean proofs (T027)
+    and the derived ego tube (T028; its module \texttt{horizon/tube.py} is tested but not yet called by the package's
+    solver).
   \item \textbf{Prototype only} (scripts, not the package): the box geometry, the revised object regions, $\Hc$ and
-    $\Hr$, the pure-pursuit models.
+    $\Hr$, the pure-pursuit model of other drivers.
   \item \textbf{Not built:} the safety check against the true future (T015), the statistics experiment (T016), the
     Rerun view of $H$ (T017). So question B below has \emph{no answer yet}.
   \item \textbf{All plans are the recorded stand-in:} where the car actually drove. No Alpamayo plans have been run
