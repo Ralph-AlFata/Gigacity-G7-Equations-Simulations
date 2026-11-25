@@ -5,8 +5,9 @@ question A only. ``Foreseeable'' means lane-following vehicles with the RSS late
 $\rho=0.389$\,m and Assumption~\ref{ass:a2}, unless a row says otherwise.
 
 \subsection{Why the baseline gives $H=0$}
-The baseline gives $H=0$ for 52\% of the plans: 516 of 1\,005 in the T014 runner's run, 521 in the T024 prototype's
-own run (the small difference has not been traced). For these plans (\texttt{spike\_t024\_object\_motion.py}):
+The baseline gives $H=0$ for 52\% of the plans: 521 of 1\,005, in the T014 runner's run and in the T024 prototype
+alike (\texttt{t026\_report\_numbers.py}, part 1). Five of them are the zero-length plans at each clip's last tick;
+for the other 516 (\texttt{spike\_t024\_object\_motion.py}):
 \begin{itemize}[leftmargin=*]
   \item 461 are limited by an object beside the ego ($|y_{\mathrm{rel}}|\ge1.5$\,m), 431 by a vehicle and 85 by a
     pedestrian or rider;
@@ -36,8 +37,8 @@ revised, physical set & 6\% & 0.55 & 0.76 & 99\% & 73\% \\
 \bottomrule
 \end{tabular}
 \caption{$\Hc$ in seconds on all 1\,005 plans. ``Below 2.0\,s / 1.2\,s'': below the inference time with four cameras
-/ the front camera only. Sources: \texttt{t024\_real\_data\_horizons.py} and \texttt{t025\_tracker\_models.py};
-0.05\,s grid.}
+/ the front camera only. Computed by \texttt{t026\_report\_numbers.py}, part 2, from the saved results of
+\texttt{t024\_real\_data\_horizons.py} and \texttt{t025\_tracker\_models.py}; 0.05\,s grid.}
 \label{tab:hc}
 \end{table}
 

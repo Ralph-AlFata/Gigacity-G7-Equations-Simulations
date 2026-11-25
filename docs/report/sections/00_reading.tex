@@ -24,8 +24,9 @@ this report is newer: the deadline now uses the contact horizon $\Hc$, not the r
 and, where possible, gives a \emph{checkpoint}: a number your derivation should reproduce. Solutions are in
 Appendix~\ref{app:solutions}. The exercises are small on purpose: each one is a single idea.
 
-\paragraph{Where numbers come from.} No number in this report is typed from memory. Each is printed by one of four
-scripts, named where the number is used:
+\paragraph{Where numbers come from.} No number in this report is typed from memory. Each number is either printed by
+one of the five scripts below, named where the number is used, or taken from a ticket or a published source named
+where it is used (for example T009's velocity noise, or a braking value from the literature):
 \begin{center}
 \small
 \begin{tabular}{p{6.4cm}p{8.6cm}}
@@ -35,7 +36,8 @@ Script & What it prints \\
 \texttt{scripts/spike\_t024\_object\_motion.py} & how objects really move in our clips; why the baseline gives $H=0$ \\
 \texttt{scripts/t024\_worked\_examples.py} & four hand-made scenes E1--E4, on a 0.01\,s grid \\
 \texttt{scripts/t024\_real\_data\_horizons.py} & the revised horizons on all 1\,005 plans \\
-\texttt{scripts/t025\_tracker\_models.py} & tube sweep, pure-pursuit models, timing (\texttt{results/t025-trackers/run.log}) \\
+\texttt{scripts/t025\_tracker\_models.py} & tube sweep, pure-pursuit models (\texttt{results/t025-trackers/run.log}) \\
+\texttt{scripts/t026\_report\_numbers.py} & the numbers that came from one-off analyses of the saved results: the $H=0$ counts, the ``below 1.2\,s'' shares, the diagnosis of $\Hr=0$, the pure-pursuit checks, timings \\
 \bottomrule
 \end{tabular}
 \end{center}

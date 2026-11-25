@@ -4,7 +4,8 @@
 \subsection{The setting}
 Several cars share one inference server that runs Alpamayo, a model that turns camera images and the car's recent
 motion into a \emph{plan}: where the car should drive over the next 6.4\,s. One plan takes about 1.2\,s on an A40
-GPU with the front camera only, and about 2.0\,s (median) with the standard four cameras. Plans therefore arrive
+GPU with the front camera only, and about 2.0\,s (median) with the standard four cameras (measured by a teammate,
+notebook \texttt{Untitled3.ipynb}). Plans therefore arrive
 seldom, and the server must decide which car to serve next.
 
 The idea of the project: when a car receives a plan, it computes a number $H$ (seconds) that says how long this

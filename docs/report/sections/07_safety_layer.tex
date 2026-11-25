@@ -46,9 +46,11 @@ stopped vehicle & 19\% & 7.8\,m/s & 14\% & 28\% & 86\% & 66\% \\
 lead car, same lane & 12\% & 22.1\,m/s & 0\% & 0\% & 0\% & 89\% \\
 oncoming car & 11\% & 4.5\,m/s & 31\% & 36\% & 6\% & 25\% \\
 pedestrian or rider & 9\% & 6.8\,m/s & 0\% & 0\% & 0\% & 28\% \\
+crossing vehicle & 1\% & 7.9\,m/s & 62\% & 50\% & 50\% & 75\% \\
 \bottomrule
 \end{tabular}
-\caption{What makes $\Hr=0$ (637 plans; \texttt{t025\_tracker\_models.py}, part ``bracket'', and the T024 variants).
+\caption{What makes $\Hr=0$ (637 plans; \texttt{t026\_report\_numbers.py}, part 3, from the saved T024 and T025 results).
+``Ego speed'' is the median; $b_e=8$ is in m/s$^2$.
 This diagnosis was made for $\Hr$; the same diagnosis for $\Hc$ has not been run yet.}
 \label{tab:hr-diag}
 \end{table}
@@ -68,8 +70,9 @@ the time to react. So:
     has arrived the layer must already be acting by then. When it must start, and with what manoeuvre, is its own
     design question. The $\Hr$ analysis above is a first estimate of that: how early a braking fallback would have to
     begin, and which road users make it hard.
-  \item \textbf{Switch latency.} The car still needs some time $\Delta_{\mathrm{sw}}$ to take a received plan into
-    execution (0.1\,s assumed), so the request's deadline is $t+\Hc-\Delta_{\mathrm{sw}}$.
+  \item \textbf{Switch latency (proposed, not decided).} The car needs some time $\Delta_{\mathrm{sw}}$ to take a
+    received plan into execution (0.1\,s assumed). One option is to request the deadline $t+\Hc-\Delta_{\mathrm{sw}}$;
+    another is to leave it to the safety layer. This is open (D5).
   \item \textbf{A3 no longer matters} (it only concerned the fallback), nor does the choice of $b_e$ for this
     pipeline.
 \end{itemize}

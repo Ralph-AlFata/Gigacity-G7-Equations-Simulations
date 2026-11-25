@@ -133,7 +133,7 @@ Then compute the two basic responses:
     $\theta_0Le^{-\pi/4}\sin(\pi/4)=0.322\,\theta_0L$ at $x=\pi/4$, then returns.
 \end{enumerate}
 \checkpoint{(a) $e_0=0.2$\,m: overshoot $0.0086$\,m (4.3\%). (b) $\theta_0=0.05$\,rad, $L=10$\,m: peak $0.161$\,m.
-The T025 simulation reproduces both (0.0086 and 0.160\,m).}
+The T025 simulation reproduces both: 0.0086 and 0.160\,m (\texttt{t026\_report\_numbers.py}, part 4).}
 \end{exercise}
 
 So pure pursuit does what you expected: in distance travelled the error decays like $e^{-s/L}$, and nothing
@@ -161,14 +161,15 @@ Controller (Appendix~\ref{app:params}) & peak p50 / p90 [m] & at 6.4\,s, p50 [m]
 \midrule
 constant tube (today) & 0.389 everywhere & 0.389 & 6\% / 1.25\,s \\
 $k=1.0$\,s (Snider), ideal steering & 0.29 / 0.51 & 0.02 & 7\% / 1.30\,s \\
-$k=1.0$\,s, measured steering (Xu et al.) & 0.41 / 0.82 & 0.03 & 7\% / 1.15\,s \\
+$k=1.0$\,s, Xu et al.\ steering & 0.41 / 0.82 & 0.03 & 7\% / 1.15\,s \\
 MIT Talos schedule and steering & 0.42 / 0.55 & 0.04 & 7\% / 1.20\,s \\
 Autoware defaults & 0.54 / 2.86 & 0.16 & 7\% / 1.15\,s \\
-$k=0.46$\,s, measured steering (unstable) & 2.1 / 7.9 & 1.41 & 7\% / 1.10\,s \\
+$k=0.46$\,s, Xu et al.\ steering (unstable) & 2.1 / 7.9 & 1.41 & 7\% / 1.10\,s \\
 \bottomrule
 \end{tabular}
-\caption{The pure-pursuit tube on all 1\,005 plans (\texttt{t025\_tracker\_models.py}, part ``ego''). ``Measured
-steering'': 0.2\,s delay and 0.2\,s lag, measured on a Lincoln MKZ. The last row is a negative control.}
+\caption{The pure-pursuit tube on all 1\,005 plans (\texttt{t025\_tracker\_models.py}, part ``ego''). ``Xu et al.\
+steering'': a 0.2\,s delay measured on a Lincoln MKZ, plus a 0.2\,s first-order lag the authors tuned by trial. The last
+row is a negative control.}
 \label{tab:pp-ego}
 \end{table}
 

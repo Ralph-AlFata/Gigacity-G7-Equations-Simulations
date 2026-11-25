@@ -11,7 +11,7 @@ Decision & Content & Where \\
 What $H$ is & computed once on receipt; one per sample; causal; unsafe means contact & T023 \\
 Data use & environment may use the future, calculations may not & T009 review \\
 No tuning & data shape the structure; numbers from physics, regulation, literature & 12 Nov. \\
-D1: the deadline & $\Hc$, with a fast safety layer owning the reaction; deadline $t+\Hc-\Delta_{\mathrm{sw}}$ & 24 Nov. \\
+D1: the deadline & $\Hc$, with a fast safety layer owning the reaction & 24 Nov. \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -25,7 +25,8 @@ D1: the deadline & $\Hc$, with a fast safety layer owning the reaction; deadline
     vehicles yield; worth 0.4\,s of median $\Hc$); option T (slow vehicles may turn).
   \item[D4. Heading knowledge.] $\eps_\psi$ as a perception requirement, or a lane map that removes it (worth
     0.55\,s of median $\Hc$).
-  \item[D5. Switch latency] $\Delta_{\mathrm{sw}}$ (0.1\,s assumed). The fallback braking $b_e$ is now the safety
+  \item[D5. Switch latency] $\Delta_{\mathrm{sw}}$ (0.1\,s assumed): subtract it from the deadline, or leave it to the
+    safety layer (Section~\ref{sec:safety-layer}). The fallback braking $b_e$ is now the safety
     layer's business.
   \item[D6. The ego tube] $\rho_p$, $\bar e_\theta$: from the specification of the controller that will drive the car,
     turned into a tube by the simulation of Section~\ref{sec:pp} (worth up to 0.35\,s of median $\Hc$).

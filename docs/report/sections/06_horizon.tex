@@ -96,7 +96,8 @@ moves by at most half a step times its fastest point speed (7.5\,cm at 15\,m/s f
 regions by that much makes the guarantee hold in continuous time.
 
 \paragraph{Cost.} About $K\times N_\tau$ rectangle tests per plan, for $K$ objects and $N_\tau$ grid points. In
-unoptimised Python the revised regions and horizons take about 2\,ms per plan in a sparse scene (7 objects), and
-about 25\,ms in the densest one (240 objects). That is small next to an inference time of 1.2--2\,s. A \emph{relevance filter}
+unoptimised Python the revised regions and horizons take about 25\,ms on the densest plan of our clips (242
+objects; \texttt{t026\_report\_numbers.py}, part 6), and much less in sparse scenes. That is small next to an inference time of 1.2--2\,s. A \emph{relevance filter}
 drops objects whose region cannot reach the plan's corridor within the window; it never changes $H$. A first
-implementation of the pure-pursuit regions was much slower (1.3\,s per plan) because of a bug, now fixed (T025).
+implementation of the pure-pursuit regions was much slower (about 1.3\,s per plan, measured at the time) because of
+a bug, now fixed (T025).

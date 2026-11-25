@@ -14,13 +14,14 @@ himself, as numbered exercises with checkpoints and solutions.
 ## Inputs → Outputs
 - Inputs: the T024 derivation, T025 results (`results/t025-trackers/run.log`), the tickets.
 - Output: `docs/report/system_report.tex` and `docs/report/sections/*.tex`. Build with
-  `cd docs/report && latexmk -pdf system_report.tex` (31 pages). The PDF is not committed, as for T024.
+  `cd docs/report && latexmk -pdf system_report.tex` (32 pages). The PDF is not committed, as for T024.
 
 ## Specification
 - Assumes no prior knowledge. Each section uses only earlier ones.
 - 25 exercises, each with a numerical checkpoint where possible, and full solutions in Appendix D.
-- Every number is copied from a script's output, and the script is named where the number is used.
-  No new experiments.
+- Every number is printed by a named script or taken from a named ticket or source. The numbers that
+  came from one-off analyses of saved results are reprinted by `scripts/t026_report_numbers.py`
+  (`uv run python scripts/t026_report_numbers.py`, about 15 s). No new experiments.
 - States what is built, what is a prototype, and what is not built (question B has no answer yet).
 - Takes the decision of 2026-11-24 into account: the deadline is H_c, and a fast safety layer owns the
   reaction. This supersedes T024's recommendation (D1: H_r). H_r is kept in its own section as the
