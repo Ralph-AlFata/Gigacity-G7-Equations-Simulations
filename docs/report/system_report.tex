@@ -1,0 +1,87 @@
+% The clearance horizon H: a report from first principles (T026).
+% Build:  cd docs/report && latexmk -pdf system_report.tex
+% Every number is copied from a script's output; the script is named where the number is used:
+%   scripts/spike_t024_object_motion.py   diagnosis of the baseline on our data
+%   scripts/t024_worked_examples.py       the four worked scenes E1-E4 (0.01 s grid)
+%   scripts/t024_real_data_horizons.py    all 1005 plans, revised horizons (results/t024-revised)
+%   scripts/t025_tracker_models.py        bracket, pure-pursuit ego and others (results/t025-trackers/run.log)
+% Keep this source ASCII: pdflatex is used.
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,decorations.pathreplacing}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{theorem}[lemma]{Theorem}
+\theoremstyle{definition}
+\newtheorem{definition}[lemma]{Definition}
+\newtheorem{assumption}[lemma]{Assumption}
+\newtheorem{exercise}{Exercise}
+\theoremstyle{remark}
+\newtheorem{remark}[lemma]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Disk}{\mathcal{D}}
+\newcommand{\Occ}{\mathcal{O}}
+\newcommand{\Ohat}{\widehat{\mathcal{O}}}
+\newcommand{\Ego}{\mathcal{E}}
+\newcommand{\Hc}{H_{\mathrm{c}}}
+\newcommand{\Hr}{H_{\mathrm{r}}}
+\newcommand{\Tcap}{T_{\mathrm{cap}}}
+\newcommand{\pref}{p_{\mathrm{ref}}}
+\newcommand{\psiref}{\psi_{\mathrm{ref}}}
+\newcommand{\vref}{v_{\mathrm{ref}}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Kset}{\mathcal{K}}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\Rect}{Rect}
+\let\UnderscoreOrig\_
+\renewcommand{\_}{\UnderscoreOrig\allowbreak}
+\emergencystretch=3em
+\newcommand{\checkpoint}[1]{\par\noindent\textit{Checkpoint:} #1}
+\newcommand{\status}[1]{\begin{center}\fbox{\parbox{0.92\linewidth}{\small #1}}\end{center}}
+
+\title{The clearance horizon $H$\\[4pt]\large A report from first principles: the car, the other road users,\\ the horizon, and the system around it}
+\author{T026 --- written for Ralph, to be read with a pencil}
+\date{25 November 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+A car asks a shared server for a new driving plan, and the server is slow (one to two seconds per plan). The car
+therefore has to say how long its current plan stays usable: the \emph{clearance horizon} $H$. This report builds
+the whole picture from nothing. It starts with the coordinate frames and the data, then models the ego car (a
+kinematic bicycle that tracks the plan), then the other road users (regions that contain them under stated
+assumptions), then the geometry that decides whether two regions touch, and finally the horizon itself and how it
+is checked. Each step is derived, and the derivations you should redo yourself are marked as numbered exercises
+with a number to check your result against; full solutions are in Appendix~\ref{app:solutions}. The last part
+collects every result we have so far, what is built and what is only a prototype, and the decisions still open.
+\end{abstract}
+\tableofcontents
+
+\input{sections/00_reading}
+\input{sections/01_system}
+\input{sections/02_data}
+\input{sections/03_geometry}
+\input{sections/04_ego}
+\input{sections/05_objects}
+\input{sections/06_horizon}
+\input{sections/07_safety_layer}
+\input{sections/08_validation}
+\input{sections/09_results}
+\input{sections/10_decisions}
+\appendix
+\input{sections/A_notation}
+\input{sections/B_parameters}
+\input{sections/C_code}
+\input{sections/D_solutions}
+\input{sections/Z_references}
+\end{document}

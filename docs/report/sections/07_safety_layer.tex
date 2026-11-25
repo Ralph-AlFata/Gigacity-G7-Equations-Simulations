@@ -1,0 +1,75 @@
+%======================================================================
+\section{The fast safety layer, and what happened to $\Hr$}\label{sec:safety-layer}
+
+\subsection{The problem $\Hr$ was meant to solve}
+$\Hc$ is the first instant at which a contact \emph{becomes possible}. Suppose the next plan arrives exactly then.
+The ego's region already touches an object's region, whatever the new plan says, because a car cannot leave its
+position instantly: from 10\,m/s, braking at 4\,m/s$^2$, it needs 2.5\,s and 12.5\,m to stop. A deadline that leaves
+time to react has to be earlier than $\Hc$. The T024 derivation therefore introduced a second horizon.
+
+\begin{definition}[Fallback and reaction horizon]
+The fallback $F_s$ follows the plan until a switch time $s$, then brakes along the plan's path at $b_e=4$\,m/s$^2$
+(the level a minimum-risk manoeuvre aims for in UN R157) until it stops. The \emph{reaction horizon} $\Hr\le\Hc$ is
+the latest $s$ such that every fallback $F_{s'}$, $s'\le s$, stays clear of every predicted region until it stops.
+\end{definition}
+In words: the longest the plan can be followed and still leave a clean stop available. Two more responsibility rules
+came with it: contacts while the ego is already at rest do not count (passive safety), and optionally cars beside the
+ego keep their lane during its stop (option A3).
+
+\begin{exercise}[$\Hr$ for car following]\label{ex:hr-follow}
+In the set-up of Exercise~\ref{ex:follow}, the ego switches at $s$ and stops after a further $v_e^2/(2b_e)$. Show
+that, with $b_e\le b_{\max}$, the worst instant is the ego's stop, and
+\[
+\Hr=\frac{1}{v_e}\Big[g-m+\frac{(v_f^-)^2}{2b_{\max}}-\frac{v_e^2}{2b_e}\Big]_+ .
+\]
+\checkpoint{the same numbers with $b_e=4$: $\Hr=(4-0.689+0.6125-2)/4=0.481$\,s. The solver gives 0.48\,s.}
+\end{exercise}
+
+\subsection{What $\Hr$ looked like on our data}
+$\Hr$ is strict: it is 0 for 64\% of the 1\,005 plans (default foreseeable set), against 6\% for $\Hc$. The stop it
+asks for is long (2.5\,s from 10\,m/s, 5.5\,s from 22\,m/s), and over that window the predicted regions of nearby
+road users grow wider than the gaps real traffic keeps. For each plan with $\Hr=0$, the object the fallback met
+first was:
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+& & & \multicolumn{4}{c}{share of these plans that each switch fixes} \\
+\cmidrule(l){4-7}
+Object met first & share & ego speed & lane map & A3 & Y & $b_e=8$ \\
+\midrule
+same-direction car beside & 48\% & 8.3\,m/s & 40\% & 48\% & 0\% & 44\% \\
+stopped vehicle & 19\% & 7.8\,m/s & 14\% & 28\% & 86\% & 66\% \\
+lead car, same lane & 12\% & 22.1\,m/s & 0\% & 0\% & 0\% & 89\% \\
+oncoming car & 11\% & 4.5\,m/s & 31\% & 36\% & 6\% & 25\% \\
+pedestrian or rider & 9\% & 6.8\,m/s & 0\% & 0\% & 0\% & 28\% \\
+\bottomrule
+\end{tabular}
+\caption{What makes $\Hr=0$ (637 plans; \texttt{t025\_tracker\_models.py}, part ``bracket'', and the T024 variants).
+This diagnosis was made for $\Hr$; the same diagnosis for $\Hc$ has not been run yet.}
+\label{tab:hr-diag}
+\end{table}
+
+Even a perfect ego ($\rho=0$) only moves $\Hr=0$ from 64\% to 56\%. What moved it were the assumption switches:
+with option Y, A3 and a lane map together $\Hr=0$ for 34\% (median 1.00\,s); with harder fallback braking
+(8\,m/s$^2$) for 32\%.
+
+\subsection{The decision of 24 November}
+The car has a separate, \textbf{fast safety layer}: an algorithm that runs continuously, much faster than Alpamayo,
+and can take immediate temporary action until the next plan arrives. With it, the deadline does not have to contain
+the time to react. So:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{The deadline uses $\Hc$.} This settles decision D1 of the T024 derivation, which had recommended
+    $\Hr$. Where the T024 document says ``the deadline uses $\Hr$'', this report supersedes it.
+  \item \textbf{The time to react belongs to the safety layer.} At $\Hc$ a contact becomes possible, so if no plan
+    has arrived the layer must already be acting by then. When it must start, and with what manoeuvre, is its own
+    design question. The $\Hr$ analysis above is a first estimate of that: how early a braking fallback would have to
+    begin, and which road users make it hard.
+  \item \textbf{Switch latency.} The car still needs some time $\Delta_{\mathrm{sw}}$ to take a received plan into
+    execution (0.1\,s assumed), so the request's deadline is $t+\Hc-\Delta_{\mathrm{sw}}$.
+  \item \textbf{A3 no longer matters} (it only concerned the fallback), nor does the choice of $b_e$ for this
+    pipeline.
+\end{itemize}

@@ -1,0 +1,58 @@
+%======================================================================
+\section{How to read this report}\label{sec:reading}
+
+\paragraph{What it is.} A single, self-contained account of the project as it stands on 25 November 2026. It
+replaces nothing: the detailed derivation of the revised equations is \texttt{docs/derivation/horizon\_derivation.tex}
+(ticket T024), and the tickets in \texttt{tickets/} record every decision. Where this report and T024 disagree,
+this report is newer: the deadline now uses the contact horizon $\Hc$, not the reaction horizon $\Hr$
+(Section~\ref{sec:safety-layer}).
+
+\paragraph{How it is built up.} Each section uses only what came before:
+\begin{enumerate}[leftmargin=*]
+  \item the system and the question (Section~\ref{sec:system});
+  \item the data: clips, frames, time, what the car knows (Section~\ref{sec:data});
+  \item a small geometry toolbox (Section~\ref{sec:geometry});
+  \item the ego car: how it moves and how far it can stray from its plan (Section~\ref{sec:ego});
+  \item the other road users: where they can be (Section~\ref{sec:objects});
+  \item the horizon $\Hc$, its guarantee and how it is computed (Section~\ref{sec:horizon});
+  \item the fast safety layer, and what happened to $\Hr$ (Section~\ref{sec:safety-layer});
+  \item how $H$ will be checked against the truth (Section~\ref{sec:validation});
+  \item every result so far (Section~\ref{sec:results}), and the open decisions (Section~\ref{sec:decisions}).
+\end{enumerate}
+
+\paragraph{Exercises.} Numbered exercises ask you to derive a step yourself. Each states the set-up and the target
+and, where possible, gives a \emph{checkpoint}: a number your derivation should reproduce. Solutions are in
+Appendix~\ref{app:solutions}. The exercises are small on purpose: each one is a single idea.
+
+\paragraph{Where numbers come from.} No number in this report is typed from memory. Each is printed by one of four
+scripts, named where the number is used:
+\begin{center}
+\small
+\begin{tabular}{p{6.4cm}p{8.6cm}}
+\toprule
+Script & What it prints \\
+\midrule
+\texttt{scripts/spike\_t024\_object\_motion.py} & how objects really move in our clips; why the baseline gives $H=0$ \\
+\texttt{scripts/t024\_worked\_examples.py} & four hand-made scenes E1--E4, on a 0.01\,s grid \\
+\texttt{scripts/t024\_real\_data\_horizons.py} & the revised horizons on all 1\,005 plans \\
+\texttt{scripts/t025\_tracker\_models.py} & tube sweep, pure-pursuit models, timing (\texttt{results/t025-trackers/run.log}) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{What is built and what is a prototype.} This matters when you read the results.
+\status{\textbf{Status on 25 November 2026.}
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Built, merged, tested} (package \texttt{horizon\_pipeline}): data download and catalog (E01); scene
+    building, lidar visibility, derived motion, Rerun viewer (E02); the plan format and the recorded stand-in plan
+    (T011); the Alpamayo import (T012); the configuration and the \emph{baseline} disk solver (T013).
+  \item \textbf{Open pull requests:} the runner that computes one $H$ per plan (T014, PR \#17); the revised
+    derivation and its prototype (T024, PR \#18).
+  \item \textbf{Local branches, not pushed:} the tracker-model spike (T025) and this report (T026).
+  \item \textbf{Prototype only} (scripts, not the package): the box geometry, the revised object regions, $\Hc$ and
+    $\Hr$, the pure-pursuit models.
+  \item \textbf{Not built:} the safety check against the true future (T015), the statistics experiment (T016), the
+    Rerun view of $H$ (T017). So question B below has \emph{no answer yet}.
+  \item \textbf{All plans are the recorded stand-in:} where the car actually drove. No Alpamayo plans have been run
+    through the pipeline yet.
+\end{itemize}}

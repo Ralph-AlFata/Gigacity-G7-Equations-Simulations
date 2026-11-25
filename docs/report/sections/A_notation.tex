@@ -1,0 +1,37 @@
+%======================================================================
+\section{Notation}\label{app:notation}
+\begin{center}
+\small
+\begin{tabular}{p{3.2cm}p{11.2cm}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$t$, $\tau$ & time the plan is received; time since then (s) \\
+$\Tcap$ & $\min(\text{plan's remaining duration},\ 6.4\,\text{s})$ \\
+$\Hc$, $\Hr$ & contact horizon (the deadline); reaction horizon (no longer used for the deadline) \\
+$h(\theta)$, $R(\theta)$ & unit vector with heading $\theta$; rotation by $\theta$ \\
+$p$, $\theta$, $v$, $\delta$, $\kappa$ & ego rear-axle position, heading, speed, steering angle, curvature \\
+$W$ & wheelbase, 2.730\,m \\
+$F_e$, $R_F$ & ego footprint about the rear axle, $[-1.032,3.656]\times[-0.9995,0.9995]$\,m; its farthest point, 3.790\,m \\
+$\pref,\ \psiref,\ \vref$ & the plan: rear-axle position, heading, speed \\
+$e_p,\ e_\theta,\ e_v$ & tracking errors $p-\pref$, $\theta-\psiref$, $v-\vref$ \\
+$\rho_p$, $\bar e_\theta$, $\rho$ & ego position tube, heading bound, and the body allowance $\rho_p+2R_F\sin(\bar e_\theta/2)$ \\
+$\Ego(\tau)$ & region the ego may occupy \\
+$L$, $k$ & pure-pursuit lookahead, and its gain ($L=k\,v$, clamped) \\
+$\Kset(t)$, $\Kset'(t)$ & known objects at $t$; the same without followers \\
+$\hat c_k$, $\hat\psi_k$, $\hat w_k$, $\hat v_k$ & object centre, heading, velocity, speed along its heading (estimates at $t$) \\
+$\ell_k$, $w_k$, $r_k$ & object half-length, half-width, half-diagonal \\
+$u_k$, $n_k$ & unit vectors along and across the object \\
+$\eps_p$, $\eps_v$, $\eps_\psi$ & estimate error bounds: position, speed, heading \\
+$\Occ_k(\tau)$, $\Ohat_k(\tau)$ & region the object really occupies; region we predict \\
+$L_k^\pm$, $\Lambda_k$ & the predicted rectangle's reach backwards/forwards and sideways \\
+$v^\pm$, $S^\pm$ & speed envelope and distance travelled (upper and lower) \\
+$D$ & sideways allowance for behaviour \\
+$\nu$, $\rho_o$, $\mu$ & RSS lateral speed profile, response time, fluctuation \\
+$a_{\max}$, $b_{\max}$, $v_{\max}$ & acceleration, braking and speed limits of a vehicle \\
+$a_p$, $v_{p,\max}$ & pedestrian acceleration and speed limits \\
+$\Disk(c,r)$, $\Rect(c,\psi,a,b)$ & disk; rectangle with centre, heading, half-length, half-width \\
+$\oplus$, $\dist$ & Minkowski sum; distance between sets \\
+\bottomrule
+\end{tabular}
+\end{center}

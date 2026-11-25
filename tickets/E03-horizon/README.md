@@ -114,3 +114,4 @@ comparable with Alpamayo's.
 | T023 | Decision | What H means: once per plan on receipt, checked against the true future | done |
 | T024 | Spike | A revised derivation of H | review |
 | T025 | Spike | Tracker (pure-pursuit) models for the ego tube and other drivers | review |
+| T026 | Task | Report from first principles (docs/report) | review |

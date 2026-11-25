@@ -1,0 +1,131 @@
+%======================================================================
+\section{Results so far}\label{sec:results}
+All results use the recorded stand-in plans, offline poses, five clips, one plan per tick: 1\,005 plans. They answer
+question A only. ``Foreseeable'' means lane-following vehicles with the RSS lateral response, $\eps_\psi=0.05$\,rad,
+$\rho=0.389$\,m and Assumption~\ref{ass:a2}, unless a row says otherwise.
+
+\subsection{Why the baseline gives $H=0$}
+The baseline gives $H=0$ for 52\% of the plans: 516 of 1\,005 in the T014 runner's run, 521 in the T024 prototype's
+own run (the small difference has not been traced). For these plans (\texttt{spike\_t024\_object\_motion.py}):
+\begin{itemize}[leftmargin=*]
+  \item 461 are limited by an object beside the ego ($|y_{\mathrm{rel}}|\ge1.5$\,m), 431 by a vehicle and 85 by a
+    pedestrian or rider;
+  \item the real gap between the ego's box and the limiting object's box at $\tau=0$ is 0.95\,m (p10), 1.48\,m
+    (median), 3.67\,m (p90); only 1.6\% of them actually touch.
+\end{itemize}
+So $H=0$ is a matter of geometry (the disks of Section~\ref{sec:disk-or-box}), not of motion. A related check:
+replacing the baseline's growing ego allowance $\rho_0+\bar q\tau$ by a constant one leaves $H=0$ at 52\% (mean
+$H$ 0.72\,s $\to$ 0.85\,s), because $H=0$ is decided at $\tau=0$, where the growing term is zero.
+
+\subsection{The contact horizon on all plans}
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+Variant & $\Hc=0$ & median & mean & below 2.0\,s & below 1.2\,s \\
+\midrule
+baseline (PDF disks) & 52\% & 0.00 & 0.72 & 87\% & 75\% \\
+\textbf{revised, foreseeable (default)} & \textbf{6\%} & \textbf{1.25} & \textbf{1.43} & \textbf{70\%} & \textbf{46\%} \\
+\quad ego tube $\rho=0.2$\,m & 2\% & 1.40 & 1.57 & 68\% & 37\% \\
+\quad ego tube $\rho=0$ (perfect ego) & 1\% & 1.60 & 1.71 & 66\% & 24\% \\
+\quad lane map ($\eps_\psi=0$) & 5\% & 1.80 & 1.76 & 55\% & 28\% \\
+\quad option Y (stopped vehicles yield) & 5\% & 1.65 & 1.75 & 56\% & 38\% \\
+\quad lane map and option Y & 5\% & 2.05 & 2.04 & 42\% & 23\% \\
+revised, physical set & 6\% & 0.55 & 0.76 & 99\% & 73\% \\
+\bottomrule
+\end{tabular}
+\caption{$\Hc$ in seconds on all 1\,005 plans. ``Below 2.0\,s / 1.2\,s'': below the inference time with four cameras
+/ the front camera only. Sources: \texttt{t024\_real\_data\_horizons.py} and \texttt{t025\_tracker\_models.py};
+0.05\,s grid.}
+\label{tab:hc}
+\end{table}
+
+\paragraph{Reading the table.}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Boxes fix the geometry.} $\Hc=0$ drops from 52\% to 6\%; the median goes from 0 to 1.25\,s. Per plan,
+    $\Hc$ is longer than the baseline's $H$ for 76\% of the plans, equal for 11\%, shorter for 13\%.
+  \item \textbf{The shorter ones are mostly the highway clip} \texttt{ca823746} (55\% of its plans; median 2.05\,s
+    against 2.14\,s). At highway gaps the disks no longer dominate, and the foreseeable set lets a lead brake at
+    10\,m/s$^2$ and others accelerate at 3.5\,m/s$^2$, more than the baseline's 2\,m/s$^2$.
+  \item \textbf{The remaining $\Hc=0$ plans} are known artefacts or genuine: the ego labelled as an object in clip
+    \texttt{23958e60} (ticks 2--9), the zero-length plan at each clip's last tick, and two stretches of
+    \texttt{b4d979af} where the nearly stopped ego has pedestrians within 1\,m and a car creeping 0.7--1.2\,m
+    alongside.
+  \item \textbf{What lengthens $\Hc$ further} are choices, not fitted numbers: a lane map, option Y, and a tighter
+    ego tube (the controller). Together, a lane map and option Y bring the median to 2.05\,s.
+  \item \textbf{Against the inference time:} with the default, 70\% of plans have $\Hc$ below 2.0\,s and 46\% below
+    1.2\,s. Whether that is a problem depends on how the scheduler and the safety layer use it; it is the number
+    question A was asked for.
+\end{itemize}
+
+\subsection{Four hand-made scenes}
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{6.6cm}cccc}
+\toprule
+Scene & baseline & physical & foreseeable & option Y \\
+\midrule
+E1 car in the next lane, abreast, both 10\,m/s & 0.00 & 0.15 & 1.02 & 1.02 \\
+E2 following at 4\,m/s, 4\,m gap & 1.36 & 0.73 & 0.97 & 0.97 \\
+E3 pedestrian crossing towards the path, plan 10\,m/s & 2.00 & 1.65 & 2.95 & 2.95 \\
+E4 parked car 15\,m ahead, 3\,m to the side, 10\,m/s & 0.76 & 0.84 & 1.05 & capped \\
+\bottomrule
+\end{tabular}
+\caption{$\Hc$ [s] in four scenes (\texttt{t024\_worked\_examples.py}, 0.01\,s grid). E3: a pedestrian at $(30,-8)$\,m
+walking towards the path at 1.5\,m/s.}
+\label{tab:examples}
+\end{table}
+
+Scene E1 shows what limits a car beside the ego: its heading uncertainty, not its behaviour.
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+$\eps_\psi$ & RSS lateral & IEEE 2846 / UniD & lane change (R79) & cut-in (R157) \\
+\midrule
+0 (lane map) & capped & 2.80 & 1.54 & 1.05 \\
+0.01\,rad & 2.27 & 1.90 & 1.28 & 0.92 \\
+0.02\,rad & 1.76 & 1.46 & 1.09 & 0.81 \\
+0.05\,rad & 1.02 & 0.85 & 0.76 & 0.55 \\
+\bottomrule
+\end{tabular}
+\caption{Scene E1: $\Hc$ [s] against the heading-estimate error and the lateral assumption.}
+\label{tab:e1}
+\end{table}
+
+\subsection{The tracker models (T025)}
+\paragraph{The ego.} Table~\ref{tab:pp-ego} in Section~\ref{sec:pp}: pure pursuit keeps the error from accumulating
+but peaks early, so $\Hc$ is slightly shorter (median 1.15--1.30\,s against 1.25\,s).
+
+\paragraph{Other drivers.} Section~\ref{sec:pp-others}:
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+Lateral model for other vehicles & $\Hc=0$ & median $\Hc$ \\
+\midrule
+RSS lateral (default) & 6\% & 1.25 \\
+pure pursuit, $T_p=1$ or 2\,s, no map & 7\% & 0.55 \\
+RSS lateral, lane map & 5\% & 1.80 \\
+pure pursuit, lane map ($T_p=1$\,s / 2\,s) & 13\% & 0.85 / 0.95 \\
+RSS lateral, lane map and option Y & 5\% & 2.05 \\
+pure pursuit, lane map and option Y & 6\% & 1.95 \\
+\bottomrule
+\end{tabular}
+\caption{$\Hc$ with pure-pursuit lane tracking for other drivers (\texttt{t025\_tracker\_models.py}, part ``others'').}
+\label{tab:others}
+\end{table}
+
+\subsection{What we do not know yet}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Whether $H$ is right} (question B): the safety check is not built.
+  \item \textbf{What limits $\Hc$:} the object-by-object diagnosis of Table~\ref{tab:hr-diag} was made for $\Hr$.
+    The same diagnosis for $\Hc$ is the natural next step.
+  \item \textbf{How it behaves on Alpamayo plans:} all results use the recorded path. Alpamayo plans differ: they are
+    the model's intention, possibly several samples, and they may be worse or better than what the driver did.
+  \item \textbf{Generality:} five clips, one of them a highway.
+\end{itemize}

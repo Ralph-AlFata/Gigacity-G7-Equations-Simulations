@@ -1,0 +1,135 @@
+%======================================================================
+\section{A geometry toolbox}\label{sec:geometry}
+Everything later reduces to a few planar facts. They are collected here so that the later sections can use them
+without interruption.
+
+\subsection{Headings and the chord identity}
+Write $h(\theta)=(\cos\theta,\sin\theta)$ for the unit vector with heading $\theta$, and $R(\theta)$ for the
+rotation by $\theta$ (Eq.~\eqref{eq:frame}). Two facts are used again and again.
+
+\begin{exercise}[Chord identity]\label{ex:chord}
+Show that $\|h(a)-h(b)\|=2\,|\sin\frac{a-b}{2}|$, and more generally that rotating any vector $r$ by an angle
+$\phi$ moves its tip by $\|(R(\phi)-I)\,r\|=2\,|\sin\frac{\phi}{2}|\,\|r\|$.
+\checkpoint{for $\phi=0.05$\,rad the factor $2\sin(\phi/2)$ is $0.0500$: a heading error of 0.05\,rad moves a
+point 1\,m from the pivot by 5\,cm.}
+\end{exercise}
+
+For small angles $2\sin(\phi/2)\approx\phi$: an angle error, times a lever arm, is a position error.
+
+\subsection{Sets}
+\begin{itemize}[leftmargin=*]
+  \item $\Disk(c,r)$ is the closed disk with centre $c$ and radius $r$; $\Disk_r=\Disk(0,r)$.
+  \item $\Rect(c,\psi,a,b)$ is the rectangle with centre $c$, heading $\psi$ (its long axis), half-length $a$ and
+    half-width $b$.
+  \item $A\oplus B=\{x+y:\ x\in A,\ y\in B\}$ is the \emph{Minkowski sum}. $A\oplus\Disk_r$ is $A$ ``inflated'' by
+    $r$: every point within distance $r$ of $A$.
+  \item $\dist(A,B)=\min_{x\in A,\,y\in B}\|x-y\|$ is the distance between two compact sets (0 if they touch).
+\end{itemize}
+
+\begin{lemma}[Inflated sets]\label{lem:inflate}
+For compact $A,B\subset\R^2$ and $a,b\ge0$: $(A\oplus\Disk_a)\cap(B\oplus\Disk_b)=\emptyset$ if and only if
+$\dist(A,B)>a+b$.
+\end{lemma}
+
+\begin{exercise}\label{ex:inflate}
+Prove Lemma~\ref{lem:inflate}. (Write a common point as $x+u=y+v$ with $x\in A$, $y\in B$, $\|u\|\le a$,
+$\|v\|\le b$.)
+\end{exercise}
+
+So inflating both sets is the same as asking for a margin between the originals: margins add. This is why every
+uncertainty in this report ends up as a number of metres added to a gap.
+
+\paragraph{Inflating a rectangle.} $\Rect(c,\psi,a,b)\oplus\Disk_\rho$ is a rectangle with rounded corners; it is
+contained in $\Rect(c,\psi,a+\rho,b+\rho)$, which adds only the four corner squares, an area of $(4-\pi)\rho^2$.
+For $\rho=0.389$\,m that is 0.13\,m$^2$. We use the larger rectangle, so every test is between two rectangles (or a
+rectangle and a disk).
+
+\subsection{Do two rectangles touch?}
+\paragraph{Separating axes.} Two convex polygons are disjoint if and only if some direction separates their
+projections, and for two rectangles it is enough to try their four edge normals. Project onto a unit vector $e$: a
+rectangle with axes $u,n$, half-dimensions $A,B$ and centre $C$ projects to an interval of centre $C\cdot e$ and
+half-width $A|u\cdot e|+B|n\cdot e|$. Two rectangles are separated along $e$ when
+\begin{equation}\label{eq:sat}
+|(C_1-C_2)\cdot e|\ >\ A_1|u_1\cdot e|+B_1|n_1\cdot e|\ +\ A_2|u_2\cdot e|+B_2|n_2\cdot e| .
+\end{equation}
+They are disjoint if this holds for at least one of $e\in\{u_1,n_1,u_2,n_2\}$.
+
+\paragraph{A rectangle and a disk.} Express the disk's centre in the rectangle's frame, $(x,y)$. The rectangle
+$[-a,a]\times[-b,b]$ and $\Disk(\cdot,r)$ touch if and only if
+$\max(|x|-a,0)^2+\max(|y|-b,0)^2\le r^2$.
+
+Both tests are a handful of arithmetic operations per pair, so they can be run for every object at every time step.
+
+\begin{exercise}\label{ex:sat}
+Two cars side by side, both heading along $+x$: rectangle 1 centred at $(1.312,0)$ with half-dimensions
+$(2.344,0.9995)$, rectangle 2 centred at $(1.312,3.5)$ with $(1.945,0.885)$. Which axis separates them, and by how
+much?
+\checkpoint{the $y$ axis: $3.5-(0.9995+0.885)=1.6155$\,m of gap.}
+\end{exercise}
+
+\subsection{A rectangle that may rotate}
+If we know a box's heading only to within $\pm\bar\phi$, we need one rectangle with the nominal axes that contains
+the box at every heading in that range.
+
+\begin{lemma}[Rotation envelope]\label{lem:rot}
+Let a rectangle of half-dimensions $\ell\ge w$ rotate about its centre by any $|\phi|\le\bar\phi\le\pi/2$. All
+the rotated rectangles lie in the rectangle with the original axes and half-dimensions
+\[
+\ell'(\bar\phi)=\begin{cases}\ell\cos\bar\phi+w\sin\bar\phi & \bar\phi<\arctan(w/\ell)\\ \sqrt{\ell^2+w^2} & \text{otherwise}\end{cases},
+\qquad
+w'(\bar\phi)=\begin{cases}w\cos\bar\phi+\ell\sin\bar\phi & \bar\phi<\arctan(\ell/w)\\ \sqrt{\ell^2+w^2} & \text{otherwise.}\end{cases}
+\]
+\end{lemma}
+
+\begin{exercise}\label{ex:rot}
+Prove Lemma~\ref{lem:rot}: compute the extent of the rotated rectangle along the original long axis,
+$h_u(\phi)=\ell|\cos\phi|+w|\sin\phi|$, write it as $\sqrt{\ell^2+w^2}\cos(|\phi|-\arctan(w/\ell))$, and find where
+it is largest. Do the same across.
+\checkpoint{a $3.89\times1.77$\,m car ($\ell=1.945$, $w=0.885$) with $\bar\phi=0.05$\,rad: $w'=0.981$\,m, almost
+10\,cm wider than its true half-width.}
+\end{exercise}
+
+\subsection{Disk or box?}\label{sec:disk-or-box}
+The baseline represents the ego and each object by a disk. A disk around the ego's rear axle must reach the
+farthest corner of the footprint:
+
+\begin{exercise}\label{ex:RF}
+Show that the smallest disk centred on the rear axle that covers $F_e$ has radius
+$R_F=\max_{r\in F_e}\|r\|=\sqrt{3.656^2+0.9995^2}$.
+\checkpoint{$R_F=3.790$\,m. Its area is 45.1\,m$^2$, 4.8 times the footprint's 9.4\,m$^2$; sideways it reaches
+3.79\,m, where the car reaches 1.00\,m.}
+\end{exercise}
+
+Figure~\ref{fig:disks} shows what this does to a car in the next lane: the boxes are 1.6\,m apart, the disks
+overlap by metres.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=0.62]
+  % lanes
+  \draw[gray!50,dashed] (-5,1.75) -- (8,1.75);
+  \draw[gray!50] (-5,-1.75) -- (8,-1.75);
+  \draw[gray!50] (-5,5.25) -- (8,5.25);
+  % ego box and disk
+  \draw[thick,blue!70!black,fill=blue!8] (-1.032,-0.9995) rectangle (3.656,0.9995);
+  \draw[blue!70!black,dashed] (0,0) circle (3.790);
+  \fill (0,0) circle (2.5pt) node[right] {\small rear axle};
+  \draw[->,blue!70!black] (0,0) -- ({3.790*cos(215)},{3.790*sin(215)}) node[left] {\small $R_F=3.79$\,m};
+  % other car box and disk
+  \draw[thick,red!70!black,fill=red!8] ({1.312-1.945},{3.5-0.885}) rectangle ({1.312+1.945},{3.5+0.885});
+  \draw[red!70!black,dashed] (1.312,3.5) circle (2.14);
+  \fill (1.312,3.5) circle (2pt);
+  % gap
+  \draw[<->] (5.2,0.9995) -- (5.2,2.615) node[midway,right] {\small 1.6\,m gap};
+  \node[blue!70!black] at (6.8,-1.0) {\small ego};
+  \node[red!70!black,right] at (3.6,4.4) {\small car in the next lane};
+\end{tikzpicture}
+\caption{The ego (blue) and a $3.89\times1.77$\,m car in the next lane, centres 3.5\,m apart sideways. The boxes
+are 1.6\,m apart; the disks (dashed) overlap. Any margin added on top only makes it worse.}
+\label{fig:disks}
+\end{figure}
+
+A finer option keeps disks but uses several along the car (a standard trick): $n$ equal disks of radius
+$\sqrt{(L/2n)^2+(W/2)^2}$ cover an $L\times W$ rectangle, which gives 2.55\,m ($n=1$, centred on the box), 1.54\,m
+($n=2$) and 1.27\,m ($n=3$) for our car. Even $n=3$ loses about 0.5\,m against the exact box next to a car in
+the next lane, and the safety check needs exact boxes anyway. The revised equations therefore use boxes.

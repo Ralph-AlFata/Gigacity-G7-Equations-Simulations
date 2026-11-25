@@ -1,0 +1,75 @@
+%======================================================================
+\section{The system, and the question}\label{sec:system}
+
+\subsection{The setting}
+Several cars share one inference server that runs Alpamayo, a model that turns camera images and the car's recent
+motion into a \emph{plan}: where the car should drive over the next 6.4\,s. One plan takes about 1.2\,s on an A40
+GPU with the front camera only, and about 2.0\,s (median) with the standard four cameras. Plans therefore arrive
+seldom, and the server must decide which car to serve next.
+
+The idea of the project: when a car receives a plan, it computes a number $H$ (seconds) that says how long this
+plan stays usable. Its next request carries the \emph{deadline} $t+H$, and the server serves the earliest deadline
+first. A car in a tight spot (small $H$) is served before a car on an empty road (large $H$).
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1.6cm,y=1cm,>=Latex]
+  \draw[->] (0,0) -- (7.4,0) node[right] {time};
+  \foreach \x/\l in {0.5/$t$, 4.3/$t+H$} {\draw (\x,0.12) -- (\x,-0.12) node[below] {\l};}
+  \draw[thick,blue!60!black] (0.5,0.5) -- (6.9,0.5) node[right,black] {plan (6.4\,s)};
+  \draw[very thick,green!50!black] (0.5,0.95) -- (4.3,0.95) node[midway,above,black] {usable: no contact possible};
+  \draw[->,thick] (0.5,-1.3) node[below,align=center] {plan received; $H$ computed once;\\ next request sent with deadline $t+H$} -- (0.5,-0.65);
+  \draw[->,thick] (4.3,-1.3) node[below,align=center] {new plan needed;\\ if absent, the fast\\ safety layer acts} -- (4.3,-0.65);
+\end{tikzpicture}
+\caption{One plan's life. $H$ is computed once, on receipt, and never updated while the plan is followed.}
+\label{fig:timeline}
+\end{figure}
+
+\subsection{The decisions that define $H$}
+These were taken with you in tickets T023 (12 November) and in our conversation of 24 November:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Once per plan.} $H$ is computed when the plan is received, at time $t$, and never updated while
+    the plan is followed. When the server returns several samples (alternative plans), each gets its own $H$.
+  \item \textbf{Causal.} $H$ may only use what the car knows at $t$: the objects it sees at $t$ and their motion
+    estimated from the past. Nothing from the future.
+  \item \textbf{Contact.} $H$ is the first time at which a contact with a known object \emph{becomes possible}
+    under stated assumptions about how objects behave. We call it the contact horizon $\Hc$.
+  \item \textbf{A fast safety layer exists.} A separate, faster algorithm runs continuously on the car and can take
+    immediate, temporary action (slow down, hold the lane) until the next plan arrives. It is outside this
+    pipeline. Because of it, the deadline does not need to leave time for an emergency manoeuvre
+    (Section~\ref{sec:safety-layer}).
+  \item \textbf{Capped.} A plan covers 6.4\,s, so $H\le\Tcap=\min(\text{plan's remaining duration},\,6.4\,\text{s})$.
+    A plan that is clear over its whole length gets $H=\Tcap$ and is marked \emph{capped}.
+\end{enumerate}
+
+\subsection{Two requirements, two questions}
+We want $H$ to be
+\begin{description}[leftmargin=*]
+  \item[(R1) safe:] if the stated assumptions about other road users hold, no contact with an object known at $t$
+    happens before $t+H$;
+  \item[(R2) useful:] subject to (R1), as long as possible. $H=0$ everywhere would be safe and useless.
+\end{description}
+On recorded driving data the pipeline answers two questions:
+\begin{description}[leftmargin=*]
+  \item[A. How long is $H$?] Its distribution over many plans, and in particular the share of plans with $H$
+    below the inference time (if $H<1.2$\,s the server cannot deliver in time even when it serves this car first).
+  \item[B. Was $H$ right?] Replaying the true future: would a car following the plan have touched a real object
+    before $H$? And when it failed, which assumption was wrong?
+\end{description}
+Question A has answers on our data (Section~\ref{sec:results}). Question B needs the safety check (T015), which is
+not built yet.
+
+\subsection{What $H$ is made of}
+Everything below serves one comparison, repeated for every future instant $\tau\in[0,\Tcap]$:
+\[
+\underbrace{\Ego(\tau)}_{\text{where the ego can be}}\ \cap\ \underbrace{\Ohat_k(\tau)}_{\text{where object $k$ can be}}\ \overset{?}{=}\ \emptyset .
+\]
+$H$ is the first $\tau$ at which the answer becomes ``no'' for some object. So we need three things:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item a model of the ego car, to build $\Ego(\tau)$ (Section~\ref{sec:ego});
+  \item a model of each other road user, to build $\Ohat_k(\tau)$ (Section~\ref{sec:objects});
+  \item a way to test whether two such regions touch (Section~\ref{sec:geometry}).
+\end{enumerate}
+The first version of these three, the \emph{baseline}, comes from the PDF
+\texttt{Deadline\_Aware\_Multi\_Vehicle\_Serving.pdf}: disks for both, growing with time. On our data it gives $H=0$
+for half of the plans. Most of this report explains why, and what replaced it.

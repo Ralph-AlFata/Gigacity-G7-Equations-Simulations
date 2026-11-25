@@ -1,0 +1,187 @@
+%======================================================================
+\section{The ego car: how it moves, and how far it strays from its plan}\label{sec:ego}
+
+\subsection{The kinematic bicycle}
+Collapse each axle to one wheel in the middle: the rear wheel at $p$ (the rear-axle midpoint), the front wheel at
+$p+W\,h(\theta)$, where $\theta$ is the car's heading and $W=2.730$\,m the wheelbase. The front wheel is steered by an
+angle $\delta$ relative to the body. The model assumes the wheels roll without slipping: each wheel moves along the
+direction it points. At normal driving accelerations this is accurate; it fails in skids.
+
+The rear wheel points along the body, so
+\begin{equation}\label{eq:rear}
+\dot p=v\,h(\theta),
+\end{equation}
+where $v\ge0$ is the speed of the rear axle. The front wheel points along $h(\theta+\delta)$, and that fixes how
+fast the heading can turn:
+
+\begin{exercise}[The bicycle model]\label{ex:bicycle}
+Differentiate the front wheel's position $f=p+W\,h(\theta)$ and require its velocity to be parallel to
+$h(\theta+\delta)$. Show that
+\[
+\dot\theta=\frac{v\tan\delta}{W}=v\,\kappa,\qquad \kappa=\frac{\tan\delta}{W}.
+\]
+$\kappa$ is the curvature of the rear axle's path (one over the turning radius).
+\checkpoint{the document assumes a tightest turning radius of 5\,m, $\kappa_{\max}=0.2$\,m$^{-1}$. For our car this
+means $|\delta|\le\arctan(0.2\cdot2.73)=0.50$\,rad (29$^\circ$).}
+\end{exercise}
+
+So the state is $(p,\theta)$, the inputs are the speed $v$ and the curvature $\kappa$ (or steering $\delta$), and
+\[
+\dot p=v\,h(\theta),\qquad \dot\theta=v\,\kappa .
+\]
+A plan is exactly a solution of these equations: $\pref(\tau)$, $\psiref(\tau)$, $\vref(\tau)$.
+
+\subsection{Tracking errors}
+The real car will not sit exactly on its plan. Define the errors
+\[
+e_p=p-\pref,\qquad e_\theta=\theta-\psiref,\qquad e_v=v-\vref .
+\]
+Our question is: how large can $e_p$ get, and how large is the region the whole \emph{body} can occupy?
+
+\subsection{The baseline's answer: open loop}
+Differentiate $e_p$ using~\eqref{eq:rear} for both the car and the plan:
+$\dot e_p=v\,h(\theta)-\vref\,h(\psiref)$.
+
+\begin{exercise}[Velocity mismatch]\label{ex:mismatch}
+Add and subtract $\vref h(\theta)$ and use the chord identity to show
+\[
+\|\dot e_p\|\le|e_v|+2\,\vref\,|\sin(e_\theta/2)| .
+\]
+Then, if $|e_v|\le\bar e_v$ and $|e_\theta|\le\bar e_\theta$ for all time and $\|e_p(0)\|\le\rho_0$, integrate to get
+$\|e_p(\tau)\|\le\rho_0+\bar q\,\tau$ with $\bar q=\bar e_v+2\bar v_{\mathrm{ref}}\sin(\bar e_\theta/2)$.
+\checkpoint{with the configuration ($\rho_0=0.2$\,m, $\bar e_v=0.3$\,m/s, $\bar e_\theta=0.05$\,rad) at 10\,m/s:
+$\bar q=0.80$\,m/s and $\rho(6.4\,\text{s})=5.3$\,m.}
+\end{exercise}
+
+This bound is correct, but it describes a car that \emph{nobody steers}: the errors are allowed to persist forever
+and their effect accumulates linearly. A real car has a controller whose whole job is to steer $e_p$ back to zero.
+That is ``Problem 3'' of T024: the allowance grows linearly forever.
+
+\subsection{From the rear axle to the whole body}
+The quantity that matters for contact is the body, not the rear axle. A body point with rig coordinates $r\in F_e$
+is at $p+R(\theta)r$ in the world; on the plan it would be at $\pref+R(\psiref)r$.
+
+\begin{lemma}[Ego body under tracking error]\label{lem:ego}
+If $\|e_p\|\le\rho_p$ and $|e_\theta|\le\bar e_\theta\le\pi$, every point of the true body lies within
+\[
+\rho=\rho_p+2R_F\sin(\bar e_\theta/2)
+\]
+of the footprint placed at the plan's pose, where $R_F=3.790$\,m is the farthest footprint point from the rear axle.
+\end{lemma}
+\begin{proof}
+$(p+R(\theta)r)-(\pref+R(\psiref)r)=e_p+R(\psiref)\big(R(e_\theta)-I\big)r$. The first term has norm at most
+$\rho_p$. The second is $r$ rotated by $e_\theta$ minus $r$ (then rotated, which keeps lengths), so by the chord
+identity its norm is $2|\sin(e_\theta/2)|\,\|r\|\le2\sin(\bar e_\theta/2)R_F$.
+\end{proof}
+
+\begin{exercise}\label{ex:rho}
+Compute $\rho$ for $\rho_p=0.2$\,m and $\bar e_\theta=0.05$\,rad.
+\checkpoint{$\rho=0.2+0.189=0.389$\,m. Note how the 3.79\,m of the disk now enters only multiplied by about 0.05.}
+\end{exercise}
+
+\paragraph{The ego region.} With the rectangle-inflation fact of Section~\ref{sec:geometry}, the ego at time $\tau$
+lies in
+\begin{equation}\label{eq:ego-region}
+\Ego(\tau)=\Rect\Big(\pref(\tau)+1.312\,h(\psiref(\tau)),\ \psiref(\tau),\ 2.344+\rho,\ 0.9995+\rho\Big),
+\end{equation}
+the footprint (centre 1.312\,m ahead of the rear axle, half-dimensions $2.344\times0.9995$\,m) at the plan's pose,
+enlarged by $\rho$ on every side. The revised derivation takes $\rho$ \emph{constant}: a closed-loop controller
+keeps the error inside a fixed tube. Its value, 0.389\,m, is today an assumption (the current configuration).
+
+\paragraph{In the replay, $\rho$ is never tested.} On our data the ``car'' follows the plan exactly (it \emph{is}
+the plan), so $\rho$ only makes $H$ more conservative. The safety check uses $\rho=0$ (T018, T023).
+
+\subsection{A real tracker: pure pursuit}\label{sec:pp}
+Your suggestion of 24 November: assume the car follows its plan with a standard tracker, so its errors are corrected
+and do not accumulate, and derive the tube instead of assuming it. Ticket T025 did this with \emph{pure pursuit},
+the classic path tracker.
+
+\paragraph{The rule.} Pick the point $g$ on the path at distance $L$ (the \emph{lookahead}) ahead of the car. Steer
+onto the circular arc that starts at the rear axle, tangent to the current heading, and passes through $g$.
+
+\begin{exercise}[Pure-pursuit curvature]\label{ex:pp-curv}
+Let $\alpha$ be the angle between the car's heading and the line from $p$ to $g$, with $\|g-p\|=L$. Show that the arc
+through $p$ tangent to $h(\theta)$ and through $g$ has curvature
+\[
+\kappa=\frac{2\sin\alpha}{L}.
+\]
+(A chord of length $L$ in a circle of radius $\mathcal R$ that makes angle $\alpha$ with the tangent satisfies
+$L=2\mathcal R\sin\alpha$.) In the car's frame, with $g$ at lateral coordinate $y_g$, this is $\kappa=2y_g/L^2$.
+\end{exercise}
+
+\paragraph{The error dynamics.} Take a straight path along the $x$ axis, let $e$ be the car's lateral offset from
+it and $e_\theta$ its heading relative to it, and measure progress by the arc length $s$ (so $d/ds=(1/v)\,d/dt$).
+
+\begin{exercise}[Pure pursuit is a damped oscillator]\label{ex:pp-ode}
+For small angles show: $e'=e_\theta$; the goal point's lateral coordinate in the car's frame is
+$y_g\approx-(e+L\,e_\theta)$; and $e_\theta'=\kappa$. Conclude
+\[
+e''+\frac{2}{L}\,e'+\frac{2}{L^2}\,e=0 .
+\]
+\end{exercise}
+
+\begin{exercise}[Solving it]\label{ex:pp-sol}
+Show that the characteristic roots are $(-1\pm i)/L$, so the damping ratio is $1/\sqrt2$ whatever the speed, and that
+with $x=s/L$, $e(0)=e_0$, $e'(0)=\theta_0$,
+\[
+e(s)=e^{-x}\big(e_0\cos x+(e_0+L\theta_0)\sin x\big).
+\]
+Then compute the two basic responses:
+\begin{enumerate}[nosep,label=(\alph*)]
+  \item an initial offset alone ($\theta_0=0$): the car comes back and overshoots once, by $e_0e^{-\pi}$ at $x=\pi$;
+  \item an initial heading error alone ($e_0=0$): the car first drifts \emph{away}, to at most
+    $\theta_0Le^{-\pi/4}\sin(\pi/4)=0.322\,\theta_0L$ at $x=\pi/4$, then returns.
+\end{enumerate}
+\checkpoint{(a) $e_0=0.2$\,m: overshoot $0.0086$\,m (4.3\%). (b) $\theta_0=0.05$\,rad, $L=10$\,m: peak $0.161$\,m.
+The T025 simulation reproduces both (0.0086 and 0.160\,m).}
+\end{exercise}
+
+So pure pursuit does what you expected: in distance travelled the error decays like $e^{-s/L}$, and nothing
+accumulates. But response (b) is the important one for us: a heading error first carries the car \emph{further} off
+the path, and that peak comes early, within the first lookahead distance.
+
+\paragraph{Real steering.} Two things make the real response worse than the ideal one:
+\begin{itemize}[leftmargin=*]
+  \item the lookahead grows with speed, $L=\mathrm{clamp}(k\,v,\,L_{\min},\,L_{\max})$;
+  \item the steering actuator lags the command: a pure delay plus a first-order lag, and a limited turning rate.
+\end{itemize}
+A short lookahead combined with a delay becomes unstable. Every value below is sourced (Appendix~\ref{app:params}).
+
+\paragraph{The simulation (T025).} For every one of the 1\,005 plans, a kinematic bicycle followed the plan with
+pure pursuit. It started from each of five initial errors: none, and $(\pm0.2\,\text{m},\pm0.05\,\text{rad})$ (the
+configuration's bounds). At each instant the tube is the worst error over the five runs, measured against the plan's
+pose at that instant. It is computed from the plan alone, so it is causal and works for Alpamayo plans too.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{5.4cm}ccc}
+\toprule
+Controller (Appendix~\ref{app:params}) & peak p50 / p90 [m] & at 6.4\,s, p50 [m] & $\Hc=0$ / median \\
+\midrule
+constant tube (today) & 0.389 everywhere & 0.389 & 6\% / 1.25\,s \\
+$k=1.0$\,s (Snider), ideal steering & 0.29 / 0.51 & 0.02 & 7\% / 1.30\,s \\
+$k=1.0$\,s, measured steering (Xu et al.) & 0.41 / 0.82 & 0.03 & 7\% / 1.15\,s \\
+MIT Talos schedule and steering & 0.42 / 0.55 & 0.04 & 7\% / 1.20\,s \\
+Autoware defaults & 0.54 / 2.86 & 0.16 & 7\% / 1.15\,s \\
+$k=0.46$\,s, measured steering (unstable) & 2.1 / 7.9 & 1.41 & 7\% / 1.10\,s \\
+\bottomrule
+\end{tabular}
+\caption{The pure-pursuit tube on all 1\,005 plans (\texttt{t025\_tracker\_models.py}, part ``ego''). ``Measured
+steering'': 0.2\,s delay and 0.2\,s lag, measured on a Lincoln MKZ. The last row is a negative control.}
+\label{tab:pp-ego}
+\end{table}
+
+\paragraph{What we learn.}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{The error does not accumulate.} By the end of the plan it is a few centimetres. In principle this
+    settles Problem 3.
+  \item \textbf{It peaks early.} The peak comes in the first one or two seconds, at 0.4--0.55\,m with real steering:
+    larger than the constant 0.389\,m. That is exactly where $H$ is decided, so the derived tube gives a slightly
+    \emph{shorter} $H$.
+  \item \textbf{The tube matters, but its value must come from the real controller.} Shrinking a constant tube from
+    0.389\,m to 0.2\,m and to 0 moves the median $\Hc$ from 1.25\,s to 1.40\,s and to 1.60\,s. So a good controller
+    is worth up to about 0.35\,s of median $\Hc$. The right $\rho_p$ and $\bar e_\theta$ are the specification of the
+    controller that will actually drive the car. This simulation is how to turn that specification into a tube
+    (decision D6).
+\end{itemize}

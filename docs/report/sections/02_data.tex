@@ -1,0 +1,123 @@
+%======================================================================
+\section{The data: clips, frames, time, and what the car knows}\label{sec:data}
+
+\subsection{Clips and ticks}
+The data are NVIDIA's PhysicalAI Autonomous Vehicles dataset (Hugging Face, pinned revision \texttt{39414de}). A
+\emph{clip} is about 20\,s of recorded driving: camera videos, lidar sweeps, the car's own motion, and labelled
+boxes around every other road user. We use five clips:
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+Clip (first 8 characters) & Character & Plans \\
+\midrule
+\texttt{23958e60} & city & 201 \\
+\texttt{b4d979af} & dense city, ego nearly stopped, about 240 objects per tick & 201 \\
+\texttt{b6cb8b12} & city & 201 \\
+\texttt{b789fab8} & city & 201 \\
+\texttt{ca823746} & highway, about 22\,m/s & 201 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The pipeline puts everything on a common clock of \emph{ticks}, every 0.1\,s (10\,Hz): 201 ticks per clip. At
+every tick we treat the car as having just received a plan, so there are $5\times201=1\,005$ plans.
+
+\subsection{Frames}
+\paragraph{The rig frame.} The car's own frame has its origin at the middle of the rear axle, on the ground, with
+$x$ forward, $y$ to the left and $z$ up (ticket T006 established that the dataset's ``rig'' origin is exactly this
+point). Why the rear axle: a car's rear wheels do not steer, so if they do not slip, the rear axle's midpoint moves
+exactly along the car's heading. That makes the motion model simple (Section~\ref{sec:ego}).
+
+\paragraph{The footprint.} In the rig frame our car occupies the rectangle
+\[
+F_e=[x_-,x_+]\times[y_-,y_+]=[-1.032,\ 3.656]\times[-0.9995,\ 0.9995]\ \text{m},
+\]
+that is $4.688\times1.999$\,m, with the rear bumper 1.032\,m behind the rear axle and the front bumper 3.656\,m ahead
+of it. The wheelbase (rear to front axle) is $W=2.730$\,m. These come from the clip's
+\texttt{vehicle\_dimensions}, stored in each scene's \texttt{meta.json}.
+
+\paragraph{The world frame.} Each clip has an \emph{anchor} frame: the rig frame at the clip's first instant, frozen
+in place. All positions in a scene (ego, objects, plans) are expressed in it, planar: $(x,y)$ and a heading (yaw)
+$\psi$ measured from the $x$ axis, counter-clockwise.
+
+\paragraph{Changing frames.} A point with coordinates $r=(r_x,r_y)$ in the rig frame of a car whose rear axle is
+at $p$ with heading $\theta$ is at
+\begin{equation}\label{eq:frame}
+x=p+R(\theta)\,r,\qquad R(\theta)=\begin{pmatrix}\cos\theta&-\sin\theta\\ \sin\theta&\cos\theta\end{pmatrix}
+\end{equation}
+in the world frame. The same formula places an Alpamayo plan (given in the rig frame at its decision time) into the
+scene.
+
+\begin{exercise}\label{ex:frame}
+The car's rear axle is at $p=(10,5)$\,m with heading $\theta=90^\circ$. Where in the world is a point 2\,m straight
+ahead of the rear axle, $r=(2,0)$? Where is the front-left corner of the footprint?
+\checkpoint{$(10,7)$; front-left corner at $(10-0.9995,\ 5+3.656)=(9.0005,\ 8.656)$.}
+\end{exercise}
+
+\paragraph{Two sources of the car's own motion.} The dataset gives the car's pose twice: \texttt{egomotion} (online,
+what the car knew while driving) and \texttt{egomotion.offline} (refined afterwards). Ticket T004 found that the
+object labels agree with the offline poses in space and in time, so scenes use \emph{offline} poses. Alpamayo,
+however, is fed the \emph{online} poses, because that is what it was trained on; its plan is then placed in the
+scene with the offline pose at its decision time. The two are never mixed inside one scene.
+
+\subsection{Other road users}
+Every other road user is a labelled 3-D box, of which we use the planar part: centre $c_k$, heading $\psi_k$,
+length $2\ell_k$, width $2w_k$, and a class. Classes are grouped as \emph{vehicle} (car, bus, truck, trailer),
+\emph{VRU} (vulnerable road user: person, rider, stroller, animal), \emph{static} (protruding object) and
+\emph{unknown} (anything else). The labels are treated as the truth (ticket T001). Each box keeps its track
+identity across ticks, so we can follow one object in time.
+
+\paragraph{In the scene $=$ exists and observed.} An object is in the scene at a tick when
+\begin{enumerate}[leftmargin=*,nosep]
+  \item it \emph{exists}: the tick lies inside its labelled lifetime (gaps of up to 0.5\,s between sightings are
+    bridged); and
+  \item it is \emph{observed}: at least 5 lidar points of the latest sweep at or before the tick fall inside its box
+    enlarged by 0.2\,m (tickets T008, T021).
+\end{enumerate}
+An object hidden behind a truck exists but is not observed, so the car does not know about it. That is how reality
+works, and the safety check will count such objects separately.
+
+\subsection{Causality: what may use the future}
+The replay must not give the car knowledge it could not have. The rule (decided 4 November, T009 review):
+\begin{itemize}[leftmargin=*]
+  \item \textbf{The environment may use the future.} The true world, for example an object's position between two
+    sightings, may be interpolated from sightings on both sides. It is the simulated world, not the car's knowledge.
+  \item \textbf{Calculations and sensor readings may not.} Anything the car would compute live uses only the
+    current tick and earlier ones.
+\end{itemize}
+In particular an object's velocity is a \emph{backward difference}:
+\[
+\hat w_k(t)=\frac{c_k(t)-c_k(t-\Delta t)}{\Delta t},\qquad \Delta t=0.1\,\text{s}.
+\]
+It is undefined (NaN) at an object's first tick, as it would be in a live car. Ticket T009 measured its error on
+real labels: 0.47\,m/s near the car, 0.61 at mid range and 0.72 far away (95th percentiles). Acceleration estimated
+the same way is too noisy to use (1.6--2.4\,m/s$^2$, as large as real braking), so the equations never use a
+measured object acceleration; they use bounds instead.
+
+\begin{exercise}\label{ex:backdiff}
+Suppose each labelled position is within $\delta$ of the truth, and the object moves at constant velocity $w$.
+Show that $\|\hat w-w\|\le2\delta/\Delta t$. How large is this for $\delta=3$\,cm at 10\,Hz?
+\checkpoint{0.6\,m/s: the same size as T009's measured 0.47--0.72\,m/s. Differencing at a high rate amplifies
+small position noise.}
+\end{exercise}
+
+\paragraph{The known objects.} At tick $t$ the car knows the set
+\[
+\Kset(t)=\{k:\ k\text{ is in the scene at }t\text{ and }\hat w_k(t)\text{ is defined}\}.
+\]
+
+\subsection{Plans}
+A plan is a path for the rear axle with a time stamp at every point: positions $\pref(\tau)$, headings
+$\psiref(\tau)$ and speeds $\vref(\tau)$ for $\tau\ge0$ seconds after receipt. All plans, whatever their source,
+are stored in one table format (ticket T011): one row per (tick, sample, step) with \texttt{tau\_s}, \texttt{x},
+\texttt{y}, \texttt{z}, \texttt{yaw}, \texttt{speed}, in the scene's world frame. Between steps the pipeline
+interpolates linearly.
+\begin{description}[leftmargin=*]
+  \item[Alpamayo plans] have 64 steps at $\tau=0.1,0.2,\dots,6.4$\,s, in the rig frame at the decision time, possibly
+    several samples per request. The import (T012) converts them to the common format. You generate them in a
+    separate process; none has been run through this pipeline yet.
+  \item[The recorded stand-in] (T011) is where the car actually drove after $t$, from the offline poses. It lets us
+    build and test everything before Alpamayo plans exist. It runs to the end of the clip, so $\Tcap$ caps it at
+    6.4\,s to match Alpamayo. At a clip's last tick the stand-in has length zero.
+\end{description}
+Every result in this report uses the recorded stand-in, offline poses, and one plan per tick.
