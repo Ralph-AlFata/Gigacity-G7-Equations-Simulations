@@ -80,3 +80,4 @@ checklist item inside the ticket, not a nested folder.
 | T022 | Task | Ego speed and acceleration in the viewer | E02 | done | T010 |
 | T023 | Decision | What H means: once per plan on receipt, checked against the true future | E03 | done | T011 |
 | T024 | Spike | A revised derivation of H | E03 | review | T009, T013, T014, T023 |
+| T025 | Spike | Tracker (pure-pursuit) models for the ego tube and other drivers | E03 | review | T024 |
