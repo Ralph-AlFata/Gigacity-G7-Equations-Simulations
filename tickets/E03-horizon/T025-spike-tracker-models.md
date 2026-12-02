@@ -2,8 +2,8 @@
 
 **Type:** Spike
 **Epic:** E03
-**Status:** review
-**Depends on:** T024 (branch stacked on `feature/T-024-revised-h-derivation`, PR #18 not merged yet)
+**Status:** done
+**Depends on:** T024
 **Timebox:** one day
 
 ## Question
@@ -183,3 +183,6 @@ Nothing created. Proposed, for Ralph:
   map: lane centre and direction known, so θ0 and e0 are observed rather than bounded.
 - The computation fixes (tabulated envelopes, relevance filter) carry over to the `method: boxes` solver
   ticket.
+
+## Consolidation on 2 December 2026
+Delivered research/code/report scope is consolidated into main. Empirical object coverage and contact validation are tracked in E04/E05. The status records completion of this ticket's deliverables.

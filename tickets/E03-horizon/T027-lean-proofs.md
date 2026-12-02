@@ -2,8 +2,8 @@
 
 **Type:** Task
 **Epic:** E03
-**Status:** review
-**Depends on:** T026 (branch stacked on `feature/T-026-system-report`)
+**Status:** done
+**Depends on:** T026
 
 ## Goal
 Machine-check the mathematics of the report (T026) in Lean 4 with Mathlib (Ralph, 2026-11-25: Lean
@@ -32,3 +32,6 @@ Everything checks. The proofs found one error in the report: Exercise 17's tight
 `(1 − cos κS)/κ` holds only for κS ≤ π/2, not π. The report is corrected. The bound used in the code,
 κS²/2, is valid for all S. What is not proved (modelling steps, the separating-axis test, Lemma 4.2,
 the turning-vehicle region, the code itself) is listed in the README.
+
+## Consolidation on 2 December 2026
+Delivered research/code/report scope is consolidated into main. Empirical object coverage and contact validation are tracked in E04/E05. The status records completion of this ticket's deliverables.

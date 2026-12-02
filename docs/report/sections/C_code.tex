@@ -18,6 +18,7 @@ Path & What it does \\
 \texttt{reference/alpamayo.py} & Alpamayo import (T012); command \texttt{horizon-reference} \\
 \texttt{horizon/config.py}, \texttt{configs/horizon.yaml} & the configuration of the equations (T013) \\
 \texttt{horizon/solver.py} & the \emph{baseline} disk solver (T013) \\
+\texttt{horizon/run.py}, \texttt{cli.py} & one horizon per plan, solver registry, provenance and command \texttt{horizon-run} (T014) \\
 \texttt{horizon/tube.py} & the ego's tracking tube: modules, exact discretisation, Theorem~\ref{thm:tube}, offline gains (T028); tests in \texttt{tests/test\_tube.py} \\
 \midrule
 \multicolumn{2}{l}{\emph{Prototypes (scripts)}} \\
@@ -41,4 +42,6 @@ Path & What it does \\
 \bottomrule
 \end{tabular}
 \end{center}
-The runner that computes one $H$ per plan (T014) is on its own branch, in pull request \#17.
+The runner that computes one $H$ per plan (T014) is consolidated into main. It uses the baseline solver today.
+T030 and T035 plan shared object regions and revised-solver integration. The validation and Runpod milestones
+are indexed in \texttt{tickets/VALIDATION\_ROADMAP.md}.

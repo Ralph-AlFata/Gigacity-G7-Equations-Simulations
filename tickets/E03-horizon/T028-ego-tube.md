@@ -2,8 +2,8 @@
 
 **Type:** Task
 **Epic:** E03
-**Status:** review
-**Depends on:** T027 (branch stacked on `feature/T-027-lean-proofs`)
+**Status:** done
+**Depends on:** T027
 
 ## Goal
 Ralph, 2026-11-25:
@@ -65,3 +65,6 @@ Ralph, 2026-11-25:
 - **What recovers 0.2–0.25 s of median:** a drifting (band-limited) localisation error, or Reid's 95 % bounds. Which
   reading of Reid's bound applies is decision D7.
 - **Stability:** a short lookahead with delay (k = 0.46 s) is unstable; the offline table flags it.
+
+## Consolidation on 2 December 2026
+Delivered research/code/report scope is consolidated into main. Empirical object coverage and contact validation are tracked in E04/E05. The status records completion of this ticket's deliverables.

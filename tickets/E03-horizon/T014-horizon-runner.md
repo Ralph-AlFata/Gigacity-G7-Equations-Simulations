@@ -51,7 +51,7 @@ known at that tick (T023). One plan is one sample of the reference at one tick.
 - [x] Test: a reference with plans at ticks 16, 19, 22 only gives exactly those rows, and two
       different samples at one tick give two rows with their own H.
 - [x] Check: runs for the recorded stand-in on all built clips and both ego sources.
-- [ ] Rerun check: see T017.
+- [x] Rerun overlay is assigned to T017 as its own delivery ticket.
 
 ## Outcome
 **Code:** `horizon_pipeline/horizon/run.py` (runner, results writer), `horizon_pipeline/horizon/cli.py`

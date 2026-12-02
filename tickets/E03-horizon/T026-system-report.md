@@ -2,8 +2,8 @@
 
 **Type:** Task (documentation)
 **Epic:** E03
-**Status:** review
-**Depends on:** T024, T025 (branch stacked on `feature/T-025-tracker-models`; neither is merged yet)
+**Status:** done
+**Depends on:** T024, T025
 
 ## Goal
 One self-contained, formal report that walks Ralph through everything from scratch (Ralph, 2026-11-25):
@@ -35,3 +35,6 @@ himself, as numbered exercises with checkpoints and solutions.
 
 ## Outcome
 Written and compiled. Open for Ralph's reading. Corrections go into this branch.
+
+## Consolidation on 2 December 2026
+Delivered research/code/report scope is consolidated into main. Empirical object coverage and contact validation are tracked in E04/E05. The status records completion of this ticket's deliverables.

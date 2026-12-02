@@ -1,51 +1,47 @@
-# T019 — Do the object bounds hold on our scenes?
+# T019 — Measure full-body object-envelope coverage
 
 **Type:** Experiment
 **Epic:** E03
 **Status:** todo
-**Depends on:** T008, T009, T013
+**Depends on:** T029, T031, T032
 
 ## Question
-Do the object assumptions in the config hold on the scene data, independently of H? Specifically:
-- **Acceleration bound:** is ‖aₖ‖ ≤ ā?
-- **Prediction region:** does the true position stay inside the predicted region,
-  ‖oₖ(t+τ) − (ôₖ + ŵₖτ)‖ ≤ βₖ(τ)?
+Do the current heading-line/RSS-inspired and turning-capable envelopes contain labelled future vehicle bodies, and in which driving scenarios do their assumptions fail?
 
-If not, which parameter is wrong, by how much, and for which class groups?
+## Milestone
+This existing experiment is the coverage run for [E04](../E04-object-envelope-validation/README.md). T029 defines the protocol, T030 packages the models, T031 measures containment and T032 attributes failures. T033 reviews adoption.
 
 ## Setup
-- Data: both clips, both ego sources; objects with `in_scene = true` at the prediction time t.
-- References: none. This does not use trajectories.
-- Parameters: `eps_p_m`, `eps_v_mps`, `a_bar_mps2` from `configs/horizon.yaml`.
-- Code version: <commit hash>
 
-## Method
-- **Acceleration:** the distribution of ‖aₖ‖ from the scene, by class group. Report the share of
-  object-ticks above ā, and the 95th, 99th percentile and max.
-- **Prediction error:** for every in-scene object at every tick t, and τ = 0.1 … 6.4 s, while the
-  object still exists:
-  - error(τ) = ‖true position at t+τ − (ôₖ + ŵₖτ)‖;
-  - compare it with βₖ(τ);
-  - report the share of (object, t, τ) with error > βₖ(τ), as a function of τ and by class group.
-- **Fitted values:** for each class group, the smallest ε_p, ε_v, ā that would make β cover 95%
-  and 99% of the observed errors. These are measured values to compare with the config. They do
-  not change the config automatically.
-- **Caveat:** ŵₖ and aₖ are derived from the same labels (T007). T009 says how far to trust derived
-  motion.
+- Use the protocol's development and disjoint evaluation cohorts. Preserve clip/drive/track identity and temporal dependence.
+- Compare models at common eligible origins with identical estimate bounds and explicit responsibility/selection policies.
+- Predict from current observed state with past-derived motion. Future labels supply truth and retrospective manoeuvre tags.
+- Include vehicles that turn immediately after observation, vehicles already cutting in, curved-lane travel, straight motion and stopped/slow starts.
+- Retain raw, quality-filtered, excluded and truth-unavailable counts.
 
-## Command
-```bash
-<exact command to reproduce>
-```
+## Metrics
 
-## Results
-<…>
+- Full oriented-body containment by offset and simultaneous containment over each prediction window.
+- First exit bracket, longitudinal/lateral body excess and maximum excess.
+- Initial-estimate violations, later longitudinal/lateral departures, heading changes and ambiguous/data-quality causes.
+- Failure rates by manoeuvre, class, speed and range, with cluster-aware confidence bounds and independent exposure counts.
+- Region size/conservatism alongside coverage. A wider region trades horizon usefulness for a broader allowed set.
 
-## Interpretation
-<Which parameter is too small or too loose, for which class groups and which τ range.>
+## Rules for interpretation
 
-## Rerun check
-- [ ] Objects exceeding β visualized at a few ticks: true path versus predicted disk.
+Use the T029 target when assessing satisfactory coverage. Diagnose development failures and document structural changes before freezing the held-out model. Record every evaluation exposure. Existing parameter values remain sourced assumptions until supported by evidence. A lane-map proxy that sets heading uncertainty to zero retains the straight observed heading and is labelled accordingly.
 
-## Follow-ups
-<Config changes proposed to Ralph; possible class-specific bounds (later epic).>
+## Outputs
+
+Write the T031 records, summary.json, summary.md, figures, configuration/input/code hashes, cohort manifest and an inspectable case index under results/<run>/object_coverage/. Record the actual command after implementation.
+
+## Acceptance criteria
+
+- [ ] All protocol metrics and denominators reproduce from the saved records.
+- [ ] Immediate turns and ongoing lane changes appear in the failure analysis.
+- [ ] Truth gaps and track endings are censored or unevaluable.
+- [ ] Rerun examples show the labelled body leaving the exact predicted envelope.
+- [ ] T033 receives sufficient evidence to retain, revise or reject each applicability claim.
+
+## Outcome
+Pending experiment. T024's descriptive motion analysis remains historical motivation for the current model structure.

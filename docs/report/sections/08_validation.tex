@@ -1,6 +1,6 @@
 %======================================================================
 \section{Checking $H$ against the truth (question B)}\label{sec:validation}
-\status{Not built yet. The specification is ticket T015; it depends on the runner (T014, open pull request). Nothing
+\status{Not built yet. The specification is ticket T015; it uses the consolidated runner (T014) and the revised integration planned in T035. Nothing
 in this report has checked $H$ against the true future.}
 
 \subsection{The safety check}
@@ -11,19 +11,21 @@ real object before $H$? The check is the \emph{environment}, not the car, so it 
     there is no tracking error to cover in a replay.
   \item \textbf{Objects are the true ones:} every object that exists at $t+\tau$, with its labelled box, interpolated
     between ticks.
-  \item \textbf{Contact} means the two boxes touch, tested on a 0.01\,s grid over $[0,\Tcap]$.
-  \item \textbf{Each contact is attributed} to the object's state at $t$: \emph{known} (in the scene at $t$: the
-    equations or their assumptions failed), \emph{unobserved} (existed but hidden: a perception question) or
-    \emph{new} (did not exist yet). The last two together are \emph{unknown at $t$}. All are reported, separately and
-    in total.
+  \item \textbf{Contact} means the two boxes touch. T034 will cover the intervals between sampled times and
+    distinguish confirmed contact, certified clearance and unresolved numerical intervals.
+  \item \textbf{Each contact is attributed} using the object's state and solver policy at $t$. The groups are
+    \emph{used by the solver}, \emph{observed but excluded} (including missing velocity and followers),
+    \emph{unobserved} (existed but hidden) and \emph{new} (appeared later). Each group and the total are reported.
   \item \textbf{Per plan:} the outcome (unsafe: a contact at $\tau\le H$; safe; or unknown when the clip ends first),
-    the true time to contact $H^*$, and the slack $H^*-H$ (how much time $H$ gave away).
-  \item \textbf{Which assumption broke.} For each known object: did it leave its predicted region, and through which
+    the true time to contact $H^*$, numerical status and the slack $H^*-H$ (how much time $H$ gave away).
+    Unsupported truth and unresolved intervals yield an unknown outcome. Censored slack retains its lower bound.
+  \item \textbf{Which assumption broke.} For each modelled object: did it leave its predicted region, and through which
     assumption? Candidates are an estimate error at $t$, longitudinal (braked or accelerated beyond the limits), lateral
     (beyond the RSS envelope), turning (a lane-following car that turned), or a labelling artefact.
 \end{itemize}
-The T015 ticket still describes the baseline's disks; it will use the same boxes and regions as $H$, so that a
-failure always means ``an assumption was violated'' and never ``the shapes differ''.
+T015 now specifies the shared boxes and regions used by the revised horizon. T034 covers between-sample contact,
+and T037 records observed-but-excluded objects and missing truth explicitly. A failure is investigated against
+both the numerical method and the model assumptions.
 
 \subsection{Validation, not calibration}
 The output is a table of \emph{assumption violation rates}, each with a confidence bound. If an assumption fails too
