@@ -8,6 +8,7 @@ separate inspection directory, preserving the completed run's artifact hashes.
 """
 
 import argparse
+from dataclasses import fields
 import json
 from pathlib import Path
 
@@ -18,6 +19,16 @@ import rerun as rr
 from horizon_pipeline.horizon.occupancy import DT, OccupancyConfig, predict_snapshot
 from horizon_pipeline.raw.store import sha256
 from horizon_pipeline.validation.coverage import body_corners
+from horizon_pipeline.validation.run_coverage import replace_snapshot_velocity
+
+
+def model_names(metadata):
+    return [entry if isinstance(entry, str) else entry["name"] for entry in metadata["protocol"]["models"]]
+
+
+def model_colors(names):
+    palette = ["#2864b7", "#17846b", "#a05aa0", "#d28022", "#c44356", "#547c8e", "#78751e", "#7b4e29"]
+    return {name: palette[i % len(palette)] for i, name in enumerate(names)}
 
 
 def rectangle(prediction, index):
@@ -29,13 +40,42 @@ def rectangle(prediction, index):
     return prediction.c[0] + local[:, :1] * prediction.u[0] + local[:, 1:] * prediction.n_ax[0]
 
 
+def outline(prediction, index):
+    """Display boundary. Circle arcs are sampled, containment uses exact radii."""
+    if not prediction.disk[0]:
+        return rectangle(prediction, index)
+    time = index * DT
+    acceleration, vmax, errors = prediction.disk_par
+    radius = errors["eps_p"] + errors["eps_v"]*time + .5*acceleration[0]*time**2 + prediction.r[0]
+    speed_radius = errors["eps_p"] + vmax[0]*time + prediction.r[0]
+    center = prediction.c[0] + prediction.wv[0]*time
+    origin = prediction.c[0]
+    angle = np.linspace(0, 2*np.pi, 721)
+    unit = np.c_[np.cos(angle), np.sin(angle)]
+    first, second = center + radius*unit, origin + speed_radius*unit
+    points = np.concatenate([first[np.linalg.norm(first-origin, axis=1) <= speed_radius+1e-9],
+                             second[np.linalg.norm(second-center, axis=1) <= radius+1e-9]])
+    distance = np.linalg.norm(center-origin)
+    if abs(radius-speed_radius) < distance < radius+speed_radius:
+        axis = (origin-center)/distance
+        along = (radius**2-speed_radius**2+distance**2)/(2*distance)
+        across = np.sqrt(max(0., radius**2-along**2))
+        normal = np.array([-axis[1], axis[0]])
+        points = np.vstack([points, center+along*axis+across*normal, center+along*axis-across*normal])
+    if not len(points):
+        return np.empty((0, 2))
+    offset = points-points.mean(axis=0)
+    points = points[np.argsort(np.arctan2(offset[:, 1], offset[:, 0]))]
+    return np.vstack([points, points[0]])
+
+
 def local_coordinates(points, prediction):
     delta = points - prediction.c[0]
     return np.stack([delta @ prediction.u[0], delta @ prediction.n_ax[0]], axis=-1)
 
 
 def export_case(run, scene_root, case, out):
-    # This exporter handles the vehicle rectangles investigated by E04.
+    # Reconstruct the exact frozen prediction, including velocity sensitivities.
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -51,14 +91,26 @@ def export_case(run, scene_root, case, out):
     origin = objects[(objects.track_id == track) & (objects.tick == tick)]
     if len(origin) != 1 or origin.class_group.item() != "vehicle":
         raise ValueError("case must identify one vehicle origin")
-    configs = []
+    velocity_settings = meta["protocol"].get("velocity_sensitivity")
+    if velocity_settings is not None:
+        audit_path = Path(velocity_settings["audit_path"]) / "origins.parquet"
+        if input_hashes.get(audit_path.resolve()) != sha256(audit_path):
+            raise ValueError("velocity audit changed since coverage run")
+        estimates = pd.read_parquet(audit_path)
+        estimates = estimates[estimates.clip_id == clip].set_index(["track_id", "origin_tick"])
+        origin, missing = replace_snapshot_velocity(origin, estimates, velocity_settings["span_s"])
+        if missing.any():
+            raise ValueError("case lacks the required raw velocity history")
+    configs = {}
     for frozen in meta["configurations"]:
-        config = OccupancyConfig(**{key: frozen[key] for key in ("model", "version", "eps_p", "eps_v", "eps_psi", "yield_stopped")})
+        config = OccupancyConfig(**{field.name: frozen[field.name] for field in fields(OccupancyConfig)
+                                    if field.name in frozen})
         if config.config_hash != frozen["config_hash"]:
             raise ValueError("saved configuration cannot be reconstructed")
-        configs.append(config)
-    predictions = {config.model: predict_snapshot(origin, config) for config in configs}
-    anchor = predictions["foreseeable"]
+        configs[frozen.get("name", config.model)] = config
+    predictions = {name: predict_snapshot(origin, config, meta["protocol"]["max_horizon_s"])
+                   for name, config in configs.items()}
+    anchor = next(iter(predictions.values()))
     future = objects[(objects.track_id == track) & objects.tick.between(tick, tick+64)].copy()
     future["tau_s"] = (future.tick - tick) / 10
     name = f"{clip[:8]}-{track}-{tick}"
@@ -68,9 +120,9 @@ def export_case(run, scene_root, case, out):
     polygon = body_corners(np.array([chosen.x, chosen.y]), np.array(chosen.yaw), np.array(chosen.length), np.array(chosen.width))
     polygon = np.vstack([polygon, polygon[0]])
     figure, axes = plt.subplots(1, 2, figsize=(12, 5), constrained_layout=True)
-    colors = dict(foreseeable="#2864b7", physical="#17846b", foreseeable_turn="#a05aa0")
+    colors = model_colors(predictions)
     for model, prediction in predictions.items():
-        region = local_coordinates(rectangle(prediction, int(round(chosen.tau_s/DT))), anchor)
+        region = local_coordinates(outline(prediction, int(round(chosen.tau_s/DT))), anchor)
         axes[0].plot(region[:, 0], region[:, 1], color=colors[model], label=model)
         offsets = pd.read_parquet(run / f"{clip}.{model}.offsets.parquet",
                                   filters=[("track_id", "==", track), ("origin_tick", "==", tick)])
@@ -103,13 +155,13 @@ def export_case(run, scene_root, case, out):
         body = np.vstack([body, body[0]])
         recording.log(f"world/obstacles/{track}", rr.LineStrips3D([np.c_[body, np.zeros(len(body))]], colors=[[230, 90, 70]]))
         for model, prediction in predictions.items():
-            region = rectangle(prediction, int(round(state.tau_s / DT)))
+            region = outline(prediction, int(round(state.tau_s / DT)))
             color = [int(colors[model][start:start+2], 16) for start in (1, 3, 5)]
             recording.log(f"world/envelopes/{model}", rr.LineStrips3D([np.c_[region, np.zeros(len(region))]], colors=[color]))
     recording.flush()
     return dict(case_id=name, clip_id=clip, track_id=track, origin_tick=tick,
                 source_model=str(case.model), manoeuvre=str(case.manoeuvre), display_offset_s=float(chosen.tau_s),
-                figure=f"{name}.png", recording=f"{name}.rrd", configuration_hashes={c.model:c.config_hash for c in configs})
+                figure=f"{name}.png", recording=f"{name}.rrd", configuration_hashes={n:c.config_hash for n, c in configs.items()})
 
 
 def export_camera_context(scene_root, raw_root, case, out):
@@ -168,8 +220,8 @@ def export_overview(run, out):
     metadata = json.loads((run / "meta.json").read_text())
     diagnostics = {}
     figure, axes = plt.subplots(1, 2, figsize=(11, 4), constrained_layout=True)
-    colors = dict(foreseeable="#2864b7", physical="#17846b", foreseeable_turn="#a05aa0")
-    for model in metadata["protocol"]["models"]:
+    colors = model_colors(model_names(metadata))
+    for model in model_names(metadata):
         origins = pd.concat([pd.read_parquet(path) for path in run.glob(f"*.{model}.origins.parquet")], ignore_index=True)
         vehicles = origins[origins.class_group == "vehicle"]
         common = vehicles[vehicles["complete_6.4s"]]
@@ -221,7 +273,7 @@ def main():
     cases = pd.read_csv(args.cases or args.run / "selected_cases.csv", dtype={"track_id": str})
     vehicle_keys = pd.concat([
         pd.read_parquet(path, columns=["clip_id", "track_id", "origin_tick", "class_group"])
-        for path in args.run.glob("*.foreseeable.origins.parquet")
+        for path in args.run.glob(f"*.{model_names(meta)[0]}.origins.parquet")
     ], ignore_index=True)
     vehicle_keys = vehicle_keys[vehicle_keys.class_group == "vehicle"].drop(columns="class_group")
     cases = cases.merge(vehicle_keys, on=["clip_id", "track_id", "origin_tick"], validate="many_to_one")
