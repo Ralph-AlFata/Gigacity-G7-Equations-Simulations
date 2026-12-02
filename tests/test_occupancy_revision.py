@@ -9,6 +9,7 @@ from horizon_pipeline.horizon.occupancy import OccupancyConfig, predict_snapshot
 from horizon_pipeline.scene.build import Track
 from horizon_pipeline.validation.coverage import body_excess
 from horizon_pipeline.validation.snapshot_audit import past_velocity
+from horizon_pipeline.validation.run_coverage import replace_snapshot_velocity
 
 
 def car(**changes):
@@ -54,6 +55,19 @@ def test_raw_velocity_cutoff_and_missing_history():
     track.xyz[-1] = 1e9
     assert past_velocity(track, 250_000, .1) == estimate
     assert past_velocity(track, 50_000, .1) is None
+
+
+def test_raw_velocity_sensitivity_accounts_for_missing_history():
+    objects = pd.concat([car(), car(track_id="missing"), car(track_id="ped", class_group="vru")], ignore_index=True)
+    objects["speed"] = 2.
+    estimates = pd.DataFrame({"track_id": ["car"], "origin_tick": [0], "raw_0.1s_available": [True],
+                              "raw_0.1s_vx": [3.], "raw_0.1s_vy": [4.]}).set_index(["track_id", "origin_tick"])
+    result, missing = replace_snapshot_velocity(objects, estimates, .1)
+    assert missing.tolist() == [False, True, False]
+    assert result.iloc[0].speed == 5.
+    assert np.isnan(result.iloc[1].vx)
+    assert result.iloc[2].vy == 2.
+    np.testing.assert_array_equal(result[["x", "y", "yaw"]], objects[["x", "y", "yaw"]])
 
 
 @pytest.mark.parametrize("value", [None, -1., float("nan"), float("inf")])

@@ -112,6 +112,24 @@ def readable_summary(summary):
     return "\n".join(lines)
 
 
+def replace_snapshot_velocity(snapshot, estimates, span_s):
+    """Velocity-only sensitivity, retaining the scene's geometry and selection.
+
+    Missing raw history excludes a vehicle explicitly. No fallback to future-
+    interpolated velocity is used. Nonvehicle rows retain their baseline state.
+    """
+    result = snapshot.copy()
+    key = pd.MultiIndex.from_frame(snapshot[["track_id", "tick"]].rename(columns={"tick": "origin_tick"}))
+    aligned = estimates.reindex(key)
+    vehicle = snapshot.class_group.to_numpy() == "vehicle"
+    prefix = f"raw_{span_s:g}s"
+    missing = vehicle & ~aligned[f"{prefix}_available"].fillna(False).to_numpy(bool)
+    for target in ("vx", "vy"):
+        result.loc[vehicle, target] = aligned.loc[vehicle, f"{prefix}_{target}"].to_numpy()
+    result.loc[vehicle, "speed"] = np.hypot(result.loc[vehicle, "vx"], result.loc[vehicle, "vy"])
+    return result, missing
+
+
 def run(protocol_path: Path, scene_root: Path, out: Path, split="development"):
     protocol = json.loads(protocol_path.read_text())
     if protocol["rate_hz"] != 10 or protocol["origin_stride_ticks"] < 1:
@@ -133,6 +151,25 @@ def run(protocol_path: Path, scene_root: Path, out: Path, split="development"):
         for name in ("meta.json", "ego.parquet", "objects.parquet"):
             path = scene_root / clip / "offline" / name
             inputs[str(path)] = sha256(path)  # fail before creating a partial run if data is absent
+    velocity_audit = None
+    velocity_settings = protocol.get("velocity_sensitivity")
+    if velocity_settings is not None:
+        audit_root = Path(velocity_settings["audit_path"])
+        audit_meta = json.loads((audit_root / "meta.json").read_text())
+        if not audit_meta["complete"] or velocity_settings["span_s"] not in (.1, .3, .5, 1.):
+            raise ValueError("velocity sensitivity requires a completed audit and supported span")
+        for name, expected in audit_meta["artifacts"].items():
+            if sha256(audit_root / name) != expected:
+                raise ValueError("velocity audit artifact hash mismatch")
+        for path, expected in audit_meta["inputs"].items():
+            if sha256(Path(path)) != expected:
+                raise ValueError("velocity audit source changed")
+        for path, expected in inputs.items():
+            if path.endswith("objects.parquet") and audit_meta["inputs"].get(path) != expected:
+                raise ValueError("velocity audit does not match evaluation scene")
+        for name in ("meta.json", "origins.parquet"):
+            inputs[str(audit_root / name)] = sha256(audit_root / name)
+        velocity_audit = pd.read_parquet(audit_root / "origins.parquet")
     out.mkdir(parents=True, exist_ok=False)
     source_root = Path(__file__).resolve().parents[2]
     code_files = sorted((source_root / "horizon_pipeline").rglob("*.py"))
@@ -158,10 +195,17 @@ def run(protocol_path: Path, scene_root: Path, out: Path, split="development"):
         by_tick = list(objects.groupby("tick", sort=True))
         eligible = {}
         accounting_parts = []
+        estimates = None
+        if velocity_audit is not None:
+            estimates = velocity_audit[velocity_audit.clip_id == clip].set_index(["track_id", "origin_tick"])
         for tick, snapshot in by_tick:
             if tick % protocol["origin_stride_ticks"]:
                 continue
+            missing_raw = np.zeros(len(snapshot), bool)
+            if estimates is not None:
+                snapshot, missing_raw = replace_snapshot_velocity(snapshot, estimates, velocity_settings["span_s"])
             accounting = origin_accounting(snapshot, ego.loc[tick], meta["ego"]["footprint"])
+            accounting.loc[missing_raw & (accounting.status == "missing_velocity"), "status"] = "missing_raw_velocity"
             accounting["clip_id"] = clip
             accounting_parts.append(accounting)
             eligible[tick] = snapshot[accounting.status.to_numpy() == "eligible"].copy()
