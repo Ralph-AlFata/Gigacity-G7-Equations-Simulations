@@ -96,8 +96,8 @@ checklist item inside the ticket, not a nested folder.
 | T031 | Task | Evaluate future body containment in object envelopes | E04 | done | T030 |
 | T032 | Task | Attribute coverage failures to manoeuvres and data conditions | E04 | done | T031 |
 | T033 | Decision | Review object-model coverage and applicability | E04 | done | T019 |
-| T048 | Experiment | Audit snapshot uncertainty and slow-motion failures | E04 | todo | T033 |
-| T049 | Task | Revise object occupancy and observable applicability | E04 | todo | T048 |
+| T048 | Experiment | Audit snapshot uncertainty and slow-motion failures | E04 | in-progress | T033 |
+| T049 | Task | Revise object occupancy and observable applicability | E04 | in-progress | T048 |
 | T050 | Experiment | Evaluate the frozen revision and review applicability | E04 | todo | T049 |
 | E05 | Epic | Contact validation | — | todo | T014, T030 |
 | T034 | Task | Establish contact geometry and interval coverage | E05 | todo | T030 |

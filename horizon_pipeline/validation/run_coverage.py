@@ -121,7 +121,13 @@ def run(protocol_path: Path, scene_root: Path, out: Path, split="development"):
         raise ValueError("the cohort must contain unique clip IDs")
     if set(protocol["development_clips"]) & set(protocol["reserved_evaluation_clips"]):
         raise ValueError("development and reserved evaluation cohorts overlap")
-    models = [OccupancyConfig(model=name) for name in protocol["models"]]
+    models = [(entry, OccupancyConfig(model=entry)) if isinstance(entry, str)
+              else (entry["name"], OccupancyConfig(**entry["config"])) for entry in protocol["models"]]
+    names = [name for name, _ in models]
+    if len(names) != len(set(names)) or any(not name.replace("_", "").isalnum() for name in names):
+        raise ValueError("model names must be unique alphanumeric identifiers with optional underscores")
+    for _, config in models:
+        config.parameters()
     inputs = {str(protocol_path): sha256(protocol_path)}
     for clip in clips:
         for name in ("meta.json", "ego.parquet", "objects.parquet"):
@@ -133,7 +139,8 @@ def run(protocol_path: Path, scene_root: Path, out: Path, split="development"):
     metadata = dict(complete=False, split=split, cohort=clips, protocol=protocol, inputs=inputs,
                     code=code_version(), source_hashes={str(p.relative_to(source_root)): sha256(p) for p in code_files},
                     started_utc=datetime.now(timezone.utc).isoformat(),
-                    configurations=[config.effective() | {"config_hash": config.config_hash} for config in models])
+                    configurations=[config.effective() | {"config_hash": config.config_hash, "name": name}
+                                    for name, config in models])
     (out / "meta.json").write_text(json.dumps(metadata, indent=2) + "\n")
     (out / "config_used.json").write_text(json.dumps(protocol, indent=2) + "\n")
     all_origins, all_accounting = [], []
@@ -161,8 +168,8 @@ def run(protocol_path: Path, scene_root: Path, out: Path, split="development"):
         accounting = pd.concat(accounting_parts, ignore_index=True)
         accounting.to_parquet(out / f"{clip}.accounting.parquet", index=False)
         all_accounting.append(accounting)
-        for config in models:
-            target = out / f"{clip}.{config.model}.offsets.parquet"
+        for name, config in models:
+            target = out / f"{clip}.{name}.offsets.parquet"
             writer = None
             parts = []
             try:
@@ -173,7 +180,7 @@ def run(protocol_path: Path, scene_root: Path, out: Path, split="development"):
                     offsets, origins = evaluate_snapshot(snapshot, prediction, truth, last_tick, int(ego.index.max()), protocol)
                     for frame in (offsets, origins):
                         frame["clip_id"] = clip
-                        frame["model"] = config.model
+                        frame["model"] = name
                         frame["config_hash"] = config.config_hash
                     table = pa.Table.from_pandas(offsets, preserve_index=False)
                     if writer is None:
@@ -187,9 +194,9 @@ def run(protocol_path: Path, scene_root: Path, out: Path, split="development"):
                 origins = pd.concat(parts, ignore_index=True).merge(
                     accounting.rename(columns={"tick": "origin_tick"}), on=["clip_id", "track_id", "origin_tick"],
                     validate="one_to_one")
-                origins.to_parquet(out / f"{clip}.{config.model}.origins.parquet", index=False)
+                origins.to_parquet(out / f"{clip}.{name}.origins.parquet", index=False)
                 all_origins.append(origins)
-            print(f"{clip} {config.model} complete", flush=True)
+            print(f"{clip} {name} complete", flush=True)
     if not all_origins:
         raise ValueError("no evaluable origins; see accounting files, run remains incomplete")
     origins = pd.concat(all_origins, ignore_index=True)

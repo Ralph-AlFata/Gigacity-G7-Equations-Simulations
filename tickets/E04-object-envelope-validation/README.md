@@ -29,8 +29,8 @@ Measure whether the labelled future body of each observed vehicle stays inside t
 | [T031](T031-body-containment-evaluator.md) | Task | Evaluate future body containment in object envelopes | done |
 | [T032](T032-manoeuvre-and-data-diagnostics.md) | Task | Attribute coverage failures to manoeuvres and data conditions | done |
 | [T033](T033-object-model-adoption.md) | Decision | Review object-model coverage and applicability | done |
-| [T048](T048-snapshot-uncertainty-and-slow-motion.md) | Experiment | Audit snapshot uncertainty and slow-motion failures | todo |
-| [T049](T049-revised-object-model-and-applicability.md) | Task | Revise object occupancy and observable applicability | todo |
+| [T048](T048-snapshot-uncertainty-and-slow-motion.md) | Experiment | Audit snapshot uncertainty and slow-motion failures | in-progress |
+| [T049](T049-revised-object-model-and-applicability.md) | Task | Revise object occupancy and observable applicability | in-progress |
 | [T050](T050-frozen-model-evaluation.md) | Experiment | Evaluate the frozen revision and review applicability | todo |
 
 Existing E03 tickets are reused as the delivery records for T019. Their updated specifications link to this milestone. IDs and historical paths remain stable.

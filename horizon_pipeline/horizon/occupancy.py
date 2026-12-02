@@ -184,29 +184,53 @@ class OccupancyConfig:
     eps_v: float = 0.5
     eps_psi: float = 0.05
     yield_stopped: bool = False
+    acceleration_mps2: float | None = None
 
     def parameters(self) -> dict:
-        if self.version != "t024-v1":
+        expected_version = {"acceleration_ball": "cartesian-v1", "lateral_turn": "state-v1",
+                            "state_turn": "state-v1"}.get(self.model, "t024-v1")
+        if self.version != expected_version:
             raise ValueError(f"unsupported occupancy version {self.version!r}")
-        if self.model not in {"foreseeable", "physical", "foreseeable_turn"}:
+        if self.model not in {"foreseeable", "physical", "foreseeable_turn", "acceleration_ball",
+                              "lateral_turn", "state_turn"}:
             raise ValueError(f"unknown occupancy model {self.model!r}")
+        if self.model == "acceleration_ball":
+            if self.acceleration_mps2 is None or not np.isfinite(self.acceleration_mps2) or self.acceleration_mps2 < 0:
+                raise ValueError("acceleration_ball requires a finite nonnegative acceleration_mps2")
+            if self.yield_stopped:
+                raise ValueError("acceleration_ball always permits stopped vehicles to move")
+        elif self.acceleration_mps2 is not None:
+            raise ValueError("acceleration_mps2 applies only to acceleration_ball")
         errors = np.array([self.eps_p, self.eps_v, self.eps_psi])
         if not np.isfinite(errors).all() or (errors < 0).any() or self.eps_psi > np.pi / 2:
             raise ValueError("uncertainty bounds must be finite, nonnegative, heading <= pi/2")
         key = "physical" if self.model == "physical" else "foreseeable"
         parameters = make_sets(self.eps_psi)[key]
         parameters["est"].update(eps_p=self.eps_p, eps_v=self.eps_v)
-        if self.model == "foreseeable_turn":
+        if self.model in {"foreseeable_turn", "lateral_turn", "state_turn"}:
             parameters["veh"]["regime"] = "turn"
         return parameters
 
     def effective(self) -> dict:
         parameters = self.parameters()
+        fields = asdict(self)
+        if self.model == "acceleration_ball":
+            return {**fields, "frame": "scene_world", "integration_dt_s": DT,
+                    "vehicle_shape": "intersection_of_body_inflated_acceleration_and_speed_disks",
+                    "velocity_reference": "measured_world_vector", "vehicle_speed_bound_mps": 50.0,
+                    "body_radius": "initial_half_diagonal", "nonvehicle_parameters": "t024-v1_foreseeable"}
+        # Preserve the frozen t024-v1 configuration hashes byte for byte.
+        fields.pop("acceleration_mps2")
         parameters["veh"]["a_perp"] = "constant_10_mps2" if self.model == "physical" else "bosetti"
-        return {**asdict(self), "parameters": parameters, "integration_dt_s": DT,
+        effective = {**fields, "parameters": parameters, "integration_dt_s": DT,
                 "frame": "scene_world", "initial_lateral_response_speed_mps": 0.0,
                 "heading_reference": "observed_box_axis_flipped_if_reverse",
                 "angular_speed_samples": 40, "stopped_threshold_mps": 0.5}
+        if self.model in {"lateral_turn", "state_turn"}:
+            effective["initial_lateral_response_speed_mps"] = "absolute_measured_lateral_velocity"
+            effective["reverse_acceleration_mps2"] = 1.0 if self.model == "state_turn" else 0.0
+            effective["signed_velocity_uncertainty"] = self.model == "state_turn"
+        return effective
 
     @property
     def config_hash(self) -> str:
@@ -231,7 +255,30 @@ def predict_snapshot(objects: pd.DataFrame, config: OccupancyConfig, max_time_s:
         raise ValueError("unsupported class_group")
     if "track_id" in objects and objects.track_id.duplicated().any():
         raise ValueError("duplicate track at origin")
-    prediction = Occupancy(objects, config.parameters(), config.yield_stopped, max_time_s=max_time_s)
+    parameters = config.parameters()
+    vehicle = objects.class_group.to_numpy() == "vehicle"
+    if config.model == "acceleration_ball":
+        disk_objects = objects.copy()
+        disk_objects.loc[vehicle, "class_group"] = "unknown"
+        prediction = Occupancy(disk_objects, parameters, max_time_s=max_time_s)
+        acceleration, vmax, errors = prediction.disk_par
+        acceleration[vehicle] = config.acceleration_mps2
+        vmax[vehicle] = 50.0
+    else:
+        prediction = Occupancy(objects, parameters, config.yield_stopped, max_time_s=max_time_s)
+    if config.model in {"lateral_turn", "state_turn"}:
+        time = np.arange(prediction.Lm.shape[1])[None, :] * DT
+        velocity = objects[["vx", "vy"]].to_numpy(float)
+        side_speed = np.abs((velocity * prediction.n_ax).sum(axis=1))[:, None]
+        prediction.Lam[vehicle] += (side_speed * time)[vehicle]
+        prediction.Lam_keep[vehicle] = prediction.Lam[vehicle]
+        if config.model == "state_turn":
+            speed = np.abs((velocity * prediction.u).sum(axis=1))[:, None]
+            lower_speed = np.maximum(speed - config.eps_v, 0)
+            stop_time = lower_speed / parameters["veh"]["b_max"]
+            reverse_time = np.maximum(time - stop_time, 0)
+            # Additional displacement allowance retains every base-model state.
+            prediction.Lm[vehicle] -= (config.eps_v * time + .5 * reverse_time**2)[vehicle]
     prediction.config = config.effective()
     prediction.config_hash = config.config_hash
     return prediction
