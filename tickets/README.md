@@ -90,9 +90,9 @@ checklist item inside the ticket, not a nested folder.
 | T026 | Task | Report from first principles (docs/report) | E03 | done | T024, T025 |
 | T027 | Task | Lean proofs of the report's mathematics (verification/) | E03 | done | T026 |
 | T028 | Task | The ego's tracking tube, derived (closed loop); formal report | E03 | done | T027 |
-| E04 | Epic | Object-envelope coverage | — | todo | T024, T025, T028 |
-| T029 | Decision | Object-envelope validation protocol | E04 | todo | T024, T025, T028 |
-| T030 | Task | Package the shared object occupancy models | E04 | todo | T029 |
+| E04 | Epic | Object-envelope coverage | — | in-progress | T024, T025, T028 |
+| T029 | Decision | Object-envelope validation protocol | E04 | done | T024, T025, T028 |
+| T030 | Task | Package the shared object occupancy models | E04 | done | T029 |
 | T031 | Task | Evaluate future body containment in object envelopes | E04 | todo | T030 |
 | T032 | Task | Attribute coverage failures to manoeuvres and data conditions | E04 | todo | T031 |
 | T033 | Decision | Review object-model coverage and applicability | E04 | todo | T019 |
@@ -102,8 +102,8 @@ checklist item inside the ticket, not a nested folder.
 | T036 | Task | Replay labelled future contact along a reference | E05 | todo | T034 |
 | T037 | Task | Join contact outcomes with horizons and prediction evidence | E05 | todo | T031, T035, T036 |
 | T038 | Decision | Review contact validity and remaining model failures | E05 | todo | T016, T017, T033 |
-| E06 | Epic | Runpod Alpamayo experiment | — | todo | T029 |
-| T039 | Task | Define the Runpod clip and snapshot experiment manifest | E06 | todo | T029 |
+| E06 | Epic | Runpod Alpamayo experiment | — | done | T029 |
+| T039 | Task | Define the Runpod clip and snapshot experiment manifest | E06 | done | T029 |
 | T040 | Task | Prepare a reproducible Alpamayo runtime on Runpod | E06 | todo | T039 |
 | T041 | Task | Generate resumable Alpamayo trajectories at clip snapshots | E06 | todo | T040 |
 | T042 | Task | Transfer Runpod outputs and verify reference alignment | E06 | todo | T041 |
