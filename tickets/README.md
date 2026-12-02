@@ -7,7 +7,7 @@ and simplest equations, then build up complexity to increase accuracy and reduce
 
 Start with [the validation roadmap](VALIDATION_ROADMAP.md). Object-envelope coverage (E04) and nominal contact validation (E05) are the immediate milestones. E06 specifies the later Runpod Alpamayo experiment, followed by controller and serving readiness in E07.
 
-The 2 December 2026 consolidation delivers the existing runner, research scripts, report and ego tube. A completed research ticket records its implementation or investigation. The new milestones establish empirical coverage, contact validity and system applicability.
+The 2 December 2026 consolidation delivers the existing runner, research scripts, report and ego tube. A completed research ticket records its implementation or investigation. The first E04 development run is complete. Its decision requires revision before model adoption, with state uncertainty, a frozen revision and further evaluation tracked in T048–T050. Contact and system validity remain open.
 
 ## Structure
 
@@ -80,7 +80,7 @@ checklist item inside the ticket, not a nested folder.
 | T016 | Experiment | Horizon usefulness and nominal contact experiment | E03 | todo | T015, T019, T035 |
 | T017 | Task | Inspect occupancy envelopes, horizons and contact in Rerun | E03 | todo | T010, T015, T031, T035 |
 | T018 | Decision | What the truth check validates | E03 | done | none |
-| T019 | Experiment | Measure full-body object-envelope coverage | E03 | todo | T029, T031, T032 |
+| T019 | Experiment | Measure full-body object-envelope coverage | E03 | done | T029, T031, T032 |
 | T020 | Bug | Duplicate check is too strict for distant objects | E02 | done | T007 |
 | T021 | Task | Causal lidar observability | E02 | done | T008, T009 |
 | T022 | Task | Ego speed and acceleration in the viewer | E02 | done | T010 |
@@ -95,15 +95,18 @@ checklist item inside the ticket, not a nested folder.
 | T030 | Task | Package the shared object occupancy models | E04 | done | T029 |
 | T031 | Task | Evaluate future body containment in object envelopes | E04 | done | T030 |
 | T032 | Task | Attribute coverage failures to manoeuvres and data conditions | E04 | done | T031 |
-| T033 | Decision | Review object-model coverage and applicability | E04 | todo | T019 |
+| T033 | Decision | Review object-model coverage and applicability | E04 | done | T019 |
+| T048 | Experiment | Audit snapshot uncertainty and slow-motion failures | E04 | todo | T033 |
+| T049 | Task | Revise object occupancy and observable applicability | E04 | todo | T048 |
+| T050 | Experiment | Evaluate the frozen revision and review applicability | E04 | todo | T049 |
 | E05 | Epic | Contact validation | — | todo | T014, T030 |
-| T034 | Task | Establish contact geometry and interval coverage | E05 | done | T030 |
+| T034 | Task | Establish contact geometry and interval coverage | E05 | todo | T030 |
 | T035 | Task | Integrate revised contact horizons into the runner | E05 | todo | T014, T030, T034 |
 | T036 | Task | Replay labelled future contact along a reference | E05 | todo | T034 |
 | T037 | Task | Join contact outcomes with horizons and prediction evidence | E05 | todo | T031, T035, T036 |
 | T038 | Decision | Review contact validity and remaining model failures | E05 | todo | T016, T017, T033 |
-| E06 | Epic | Runpod Alpamayo experiment | — | done | T029 |
-| T039 | Task | Define the Runpod clip and snapshot experiment manifest | E06 | done | T029 |
+| E06 | Epic | Runpod Alpamayo experiment | — | todo | T029 |
+| T039 | Task | Define the Runpod clip and snapshot experiment manifest | E06 | todo | T029 |
 | T040 | Task | Prepare a reproducible Alpamayo runtime on Runpod | E06 | todo | T039 |
 | T041 | Task | Generate resumable Alpamayo trajectories at clip snapshots | E06 | todo | T040 |
 | T042 | Task | Transfer Runpod outputs and verify reference alignment | E06 | todo | T041 |
