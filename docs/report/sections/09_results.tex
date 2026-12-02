@@ -1,0 +1,171 @@
+%======================================================================
+\section{Results so far}\label{sec:results}
+All results use the recorded stand-in plans, offline poses, five clips, one plan per tick: 1\,005 plans. They answer
+question A only. ``Foreseeable'' means lane-following vehicles with the RSS lateral response, $\eps_\psi=0.05$\,rad
+and Assumption~\ref{ass:a2}. The default ego tube is the one of Section~\ref{sec:tube}: pure pursuit $k=1.0$\,s, Xu
+steering, white localisation noise at Reid's bounds, with the linearisation margin ($\times1.2$, $\times1.35$).
+
+\subsection{Why the baseline gives $H=0$}
+The baseline gives $H=0$ for 52\% of the plans: 521 of 1\,005, in the T014 runner's run and in the T024 prototype
+alike (\texttt{t026\_report\_numbers.py}, part 1). Five of them are the zero-length plans at each clip's last tick;
+for the other 516 (\texttt{spike\_t024\_object\_motion.py}):
+\begin{itemize}[leftmargin=*]
+  \item 461 are limited by an object beside the ego ($|y_{\mathrm{rel}}|\ge1.5$\,m), 431 by a vehicle and 85 by a
+    pedestrian or rider;
+  \item the real gap between the ego's box and the limiting object's box at $\tau=0$ is 0.95\,m (p10), 1.48\,m
+    (median), 3.67\,m (p90); only 1.6\% of them actually touch.
+\end{itemize}
+So $H=0$ is a matter of geometry (the disks of Section~\ref{sec:disk-or-box}), not of motion. A related check:
+replacing the baseline's growing ego allowance $\rho_0+\bar q\tau$ by a constant one leaves $H=0$ at 52\% (mean
+$H$ 0.72\,s $\to$ 0.85\,s), because $H=0$ is decided at $\tau=0$, where the growing term is zero.
+
+\subsection{The contact horizon on all plans}
+The rows labelled ``lane map'' below use an idealised heading-error proxy, $\eps_\psi=0$, while continuing
+along each vehicle's observed heading. Candidate intersection routes and curved lane geometry would require
+the extension in Section~\ref{sec:route-extension}.
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+Variant & $\Hc=0$ & median & mean & below 2.0\,s & below 1.2\,s \\
+\midrule
+baseline (PDF disks) & 52\% & 0.00 & 0.72 & 87\% & 75\% \\
+\textbf{revised, foreseeable, derived ego tube} & \textbf{4\%} & \textbf{0.95} & \textbf{1.21} & \textbf{76\%} & \textbf{57\%} \\
+\quad lane map ($\eps_\psi=0$) & 3\% & 1.05 & 1.35 & 73\% & 54\% \\
+\quad option Y (stopped vehicles yield) & 4\% & 1.10 & 1.38 & 70\% & 52\% \\
+\quad lane map and option Y & 3\% & 1.15 & 1.49 & 65\% & 50\% \\
+revised, physical set & 5\% & 0.55 & 0.73 & 99\% & 74\% \\
+\midrule
+\multicolumn{6}{l}{\emph{For comparison, other ego tubes (foreseeable set)}} \\
+\quad constant $\rho=0.389$\,m (T024 placeholder) & 6\% & 1.25 & 1.43 & 70\% & 46\% \\
+\quad no tube at all ($\rho=0$, a perfect ego) & 1\% & 1.60 & 1.71 & 66\% & 24\% \\
+\bottomrule
+\end{tabular}
+\caption{$\Hc$ in seconds on all 1\,005 plans. ``Below 2.0\,s / 1.2\,s'': below the inference time with four cameras
+/ the front camera only. Sources: \texttt{t028\_ego\_tube.py} (parts ``variants'' and ``horizon'') and, for the baseline,
+\texttt{t026\_report\_numbers.py}; 0.05\,s grid. Final run: \texttt{results/t028-tube/run\_hc.log}.}
+\label{tab:hc}
+\end{table}
+
+\paragraph{Reading the table.}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Boxes fix the geometry.} $\Hc=0$ drops from 52\% to 4\%, and the median rises from 0 to 0.95\,s.
+  \item \textbf{The derived tube costs 0.3\,s of median} against the constant placeholder. That is the price of the
+    worst-case localisation error, which at Reid's 0.29\,m bound dominates the tube (Table~\ref{tab:inv}), and of the
+    linearisation margin. A perfect ego would gain 0.65\,s.
+  \item \textbf{The remaining $\Hc=0$ plans} are known artefacts or genuine:
+    \begin{itemize}[nosep]
+      \item the ego labelled as an object in clip \texttt{23958e60} (ticks 2--9);
+      \item the zero-length plan at each clip's last tick;
+      \item two stretches of \texttt{b4d979af} where the nearly stopped ego has pedestrians within 1\,m and a car
+        creeping 0.7--1.2\,m alongside.
+    \end{itemize}
+  \item \textbf{What lengthens $\Hc$ further} are choices, not fitted numbers: a lane map, option Y, a better
+    controller or localisation (the tube). Together, a lane map and option Y bring the median to 1.15\,s.
+  \item \textbf{Against the inference time:} with the default, 76\% of plans have $\Hc$ below 2.0\,s and 57\% below
+    1.2\,s (urban plans: 86\% and 68\%). Whether that is a problem depends on how the scheduler and the safety layer use it; it is the number
+    question A was asked for.
+\end{itemize}
+
+\subsection{The ego tube}
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{all plans (1\,005)} & \multicolumn{2}{c}{urban, $v\le50$\,km/h (804)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Ego tube & median $\Hc$ & sideways tube & median $\Hc$ & sideways tube \\
+\midrule
+PP $k=1.0$\,s, Xu; white (default) & 0.95 & 2.21\,m & 0.75 & 2.12\,m \\
+PP $k=1.0$\,s, Xu; band-limited 1\,s & 1.15 & 1.30\,m & 0.90 & 1.26\,m \\
+PP $k=1.0$\,s, Xu; band-limited 5\,s & 1.20 & 0.89\,m & 1.00 & 0.86\,m \\
+PP $k=1.0$\,s, Xu; white, Reid's 95\,\% bounds & 1.20 & 0.99\,m & 1.10 & 0.94\,m \\
+MIT Talos; white & 1.05 & 1.33\,m & 0.85 & 1.19\,m \\
+Autoware; white & 1.10 & 1.46\,m & 0.90 & 1.39\,m \\
+PP $k=0.46$\,s, Xu (unstable) & 0.80 & 63.1\,m & 0.60 & 27.4\,m \\
+\midrule
+constant $\rho=0.389$\,m (T024) & 1.25 & 0.39\,m & 1.15 & 0.39\,m \\
+no tube & 1.60 & 0 & 1.50 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{$\Hc$ [s] with the derived ego tube, by controller and localisation model (\texttt{t028\_ego\_tube.py}, part
+``horizon'', with the linearisation margin). ``Sideways tube'': the across-track enlargement of~\eqref{eq:ego-region} at
+its largest over the plan, median over plans. Computing the tube takes 3--4\,ms per plan.}
+\label{tab:tube-hc}
+\end{table}
+
+The tube is set by two things that are not yet known: the localisation system (its bound and how its error evolves)
+and the controller. The worst-case model, with Reid's requirement and an error that may jump at every step, gives the
+most conservative number. A localisation error that drifts (band-limited), or a tighter bound, recovers 0.2--0.25\,s of
+median. Urban plans have shorter horizons than the highway clip throughout.
+
+\subsection{Four hand-made scenes}
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{6.6cm}cccc}
+\toprule
+Scene & baseline & physical & foreseeable & option Y \\
+\midrule
+E1 car in the next lane, abreast, both 10\,m/s & 0.00 & 0.15 & 1.02 & 1.02 \\
+E2 following at 4\,m/s, 4\,m gap & 1.36 & 0.73 & 0.97 & 0.97 \\
+E3 pedestrian crossing towards the path, plan 10\,m/s & 2.00 & 1.65 & 2.95 & 2.95 \\
+E4 parked car 15\,m ahead, 3\,m to the side, 10\,m/s & 0.76 & 0.84 & 1.05 & capped \\
+\bottomrule
+\end{tabular}
+\caption{$\Hc$ [s] in four scenes (\texttt{t024\_worked\_examples.py}, 0.01\,s grid, with the constant ego tube
+$\rho=0.389$\,m of T024). E3: a pedestrian at $(30,-8)$\,m walking towards the path at 1.5\,m/s.}
+\label{tab:examples}
+\end{table}
+
+Scene E1 shows what limits a car beside the ego: its heading uncertainty, not its behaviour.
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+$\eps_\psi$ & RSS lateral & IEEE 2846 / UniD & lane change (R79) & cut-in (R157) \\
+\midrule
+0 (lane map) & capped & 2.80 & 1.54 & 1.05 \\
+0.01\,rad & 2.27 & 1.90 & 1.28 & 0.92 \\
+0.02\,rad & 1.76 & 1.46 & 1.09 & 0.81 \\
+0.05\,rad & 1.02 & 0.85 & 0.76 & 0.55 \\
+\bottomrule
+\end{tabular}
+\caption{Scene E1: $\Hc$ [s] against the heading-estimate error and the lateral assumption.}
+\label{tab:e1}
+\end{table}
+
+\subsection{Other drivers as trackers (T025)}
+Section~\ref{sec:pp-others}, with the constant ego tube $\rho=0.389$\,m of T024:
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+Lateral model for other vehicles & $\Hc=0$ & median $\Hc$ \\
+\midrule
+RSS lateral (default) & 6\% & 1.25 \\
+pure pursuit, $T_p=1$ or 2\,s, no map & 7\% & 0.55 \\
+RSS lateral, lane map & 5\% & 1.80 \\
+pure pursuit, lane map ($T_p=1$\,s / 2\,s) & 13\% & 0.85 / 0.95 \\
+RSS lateral, lane map and option Y & 5\% & 2.05 \\
+pure pursuit, lane map and option Y & 6\% & 1.95 \\
+\bottomrule
+\end{tabular}
+\caption{$\Hc$ with pure-pursuit lane tracking for other drivers (\texttt{t025\_tracker\_models.py}, part ``others'').}
+\label{tab:others}
+\end{table}
+
+\subsection{What we do not know yet}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Whether $H$ is right} (question B): the safety check is not built.
+  \item \textbf{What limits $\Hc$:} the object-by-object diagnosis of Table~\ref{tab:hr-diag} was made for $\Hr$.
+    The same diagnosis for $\Hc$ is the natural next step.
+  \item \textbf{How it behaves on Alpamayo plans:} all results use the recorded path. Alpamayo plans differ: they are
+    the model's intention, possibly several samples, and they may be worse or better than what the driver did.
+  \item \textbf{Generality:} five clips, one of them a highway.
+\end{itemize}

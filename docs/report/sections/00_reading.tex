@@ -1,0 +1,69 @@
+%======================================================================
+\section{How to read this report}\label{sec:reading}
+
+\paragraph{What it is.} A single, self-contained account of the project as it stands on 25 November 2026. It
+replaces nothing: the detailed derivation of the revised equations is \texttt{docs/derivation/horizon\_derivation.tex}
+(ticket T024), and the tickets in \texttt{tickets/} record every decision. Where this report and T024 disagree,
+this report is newer: the deadline now uses the contact horizon $\Hc$, not the reaction horizon $\Hr$
+(Section~\ref{sec:safety-layer}).
+
+\paragraph{How it is built up.} Each section uses only what came before:
+\begin{enumerate}[leftmargin=*]
+  \item the system and the question (Section~\ref{sec:system});
+  \item the data: clips, frames, time, what the car knows (Section~\ref{sec:data});
+  \item a small geometry toolbox (Section~\ref{sec:geometry});
+  \item the ego car: how it moves and how far it can stray from its plan (Section~\ref{sec:ego});
+  \item the other road users: where they can be (Section~\ref{sec:objects});
+  \item the horizon $\Hc$, its guarantee and how it is computed (Section~\ref{sec:horizon});
+  \item the fast safety layer, and what happened to $\Hr$ (Section~\ref{sec:safety-layer});
+  \item how $H$ will be checked against the truth (Section~\ref{sec:validation});
+  \item every result so far (Section~\ref{sec:results}), and the open decisions (Section~\ref{sec:decisions}).
+\end{enumerate}
+
+\paragraph{Reading the vehicle-prediction model.} Start at Section~\ref{sec:prediction-scope} for the implemented
+heading-line default and an example of a car turning out of an intersection. Section~\ref{sec:turning} explains
+the turning-capable comparison. Section~\ref{sec:route-extension} describes the proposed route-aware extension.
+The reported ``lane map'' variants are idealised heading-knowledge experiments.
+
+\paragraph{Derivations.} Every result is derived where it is used, and the numbers that follow from it are worked
+out in the text. The mathematics is also checked by machine: the Lean proofs in \texttt{verification/} (ticket T027;
+Appendix~\ref{app:code}) cover the lemmas, propositions and numerical results marked there.
+
+\paragraph{Where numbers come from.} No number in this report is typed from memory. Each number is either printed by
+one of the six scripts below, named where the number is used, or taken from a ticket or a published source named
+where it is used (for example T009's velocity noise, or a braking value from the literature):
+\begin{center}
+\small
+\begin{tabular}{p{6.4cm}p{8.6cm}}
+\toprule
+Script & What it prints \\
+\midrule
+\texttt{scripts/spike\_t024\_object\_motion.py} & how objects really move in our clips; why the baseline gives $H=0$ \\
+\texttt{scripts/t024\_worked\_examples.py} & four hand-made scenes E1--E4, on a 0.01\,s grid \\
+\texttt{scripts/t024\_real\_data\_horizons.py} & the revised horizons on all 1\,005 plans \\
+\texttt{scripts/t025\_tracker\_models.py} & tube sweep, pure pursuit for other drivers (\texttt{results/t025-trackers/run.log}) \\
+\texttt{scripts/t028\_ego\_tube.py} & the derived ego tube, its validation and $\Hc$ with it (\texttt{results/t028-tube/}) \\
+\texttt{scripts/t026\_report\_numbers.py} & the numbers that came from one-off analyses of the saved results: the $H=0$ counts, the ``below 1.2\,s'' shares, the diagnosis of $\Hr=0$, the pure-pursuit checks, timings \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{What is built and what is a prototype.} The research evidence above describes the November runs.
+The repository was consolidated on 2 December 2026, including the T014 runner and T024--T028 work.
+\status{\textbf{Repository status on 2 December 2026.}
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Package and entry points} include data access, scene construction, lidar observability, derived
+    motion, the Rerun scene viewer, reference formats, Alpamayo import, the baseline solver and the T014 runner.
+  \item \textbf{Derived ego tube} is implemented and tested in \texttt{horizon/tube.py}. The revised box geometry,
+    object regions and contact horizons still run through the T024/T028 experiment scripts. Their package and
+    runner integration is planned in T030 and T035.
+  \item \textbf{Report, tracker experiments and existing verification artifacts} are consolidated with the code.
+    Completing those research deliverables records their stated scope. Object-model adoption depends on the
+    coverage and contact evidence planned in E04 and E05.
+  \item \textbf{Validation plan} is in \texttt{tickets/VALIDATION\_ROADMAP.md}. E04 measures full-body object-envelope
+    coverage. E05 builds numerical contact coverage, truth replay and its visualisation using T015--T017.
+  \item \textbf{Runpod experiment plan} is E06. It specifies clip acquisition, a pinned Alpamayo runtime, snapshots,
+    all trajectory samples, output import and evaluation. E07 covers controller tracking and serving timing.
+  \item \textbf{Results in this report} use recorded stand-in plans. Generated-plan evaluation with the revised
+    method is a future experiment in T043.
+\end{itemize}}

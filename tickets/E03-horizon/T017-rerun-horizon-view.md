@@ -1,43 +1,30 @@
-# T017 — Rerun view of the horizon
+# T017 — Inspect occupancy envelopes, horizons and contact in Rerun
 
 **Type:** Task
 **Epic:** E03
 **Status:** todo
-**Depends on:** T010, T014, T015
+**Depends on:** T010, T015, T031, T035
 
 ## Goal
-Add the horizon to the scene viewer of T010, so any plan's H, and its safety, can be checked by eye.
-
-## Inputs → Outputs
-- Inputs: a scene, a reference, a run (and its safety results, if present).
-- Outputs: a live Rerun viewer or a saved `.rrd` under `artifacts/`.
+Extend the existing scene viewer so a reader can inspect the exact geometry and evidence used in coverage and contact validation.
 
 ## Specification
-Everything is on the `clip_time` timeline. A plan is shown from the tick it is received until the
-next plan arrives, because that is the plan the car is following.
-- `world/reference/<source>`: the current plan (all samples; the sample being inspected
-  highlighted).
-- `world/horizon/ego`: the ego's disk of radius r_veh + ρ(τ) at plan points every 0.1 s up to H,
-  with the point at H marked.
-- `world/horizon/objects/<track_id>`: each known object's predicted disk at the same τ values. The
-  limiting object is highlighted.
-- `world/safety/contact` (if the plan was unsafe): the ego box and the object box at H\*, and the
-  object's group (`known` / `unobserved` / `new_object`).
-- Toggle: the true future objects over [t, t+H], to see why a plan was unsafe.
-- `plots/H`: H of each plan over time, and H\* when safety results exist. Unsafe plans are marked.
 
-## Assumptions
-- None.
-
-## Subtasks
-- [ ] Logger additions
-- [ ] CLI flag `horizon-scene view … --run …`
+- Use the existing clip_time timeline and world/reference, world/horizon and world/safety entity hierarchy.
+- Show the selected reference sample, nominal ego box and tracking-inflated ego region at selected prediction offsets.
+- Show the same predicted object regions used by T030/T035, their model/regime and solver exclusion reasons.
+- Overlay labelled future boxes for retrospective inspection, with the prediction origin and evaluation time clearly visible.
+- Mark first envelope exit, horizon bracket, limiting objects and first confirmed contact.
+- Display censored truth and unresolved numerical intervals explicitly.
+- Load cases from the saved run and failure index. Switching samples or origins preserves their run/configuration identity.
 
 ## Acceptance criteria
-- [ ] Test: logging a synthetic run writes the expected entity paths.
-- [ ] Rerun check: at a plan with small H, the growing ego disk visibly meets the limiting object's
-      disk at τ = H.
-- [ ] Rerun check: for an unsafe plan (synthetic if none is real), the contact boxes appear at H\*.
+
+- [ ] Viewer reads baseline and revised runs and supports multiple samples.
+- [ ] Synthetic logging tests cover region, contact and uncertainty entity paths.
+- [ ] Inspect a straight pass, immediate intersection turn, ongoing cut-in, excluded-object contact and truncated-truth case when available.
+- [ ] The first predicted overlap and first labelled contact are distinguishable in the display.
+- [ ] Record the command and case identities used for visual review.
 
 ## Outcome
-<Filled in when done.>
+Pending implementation. E05 uses this ticket for inspectable validation evidence.

@@ -1,0 +1,344 @@
+%======================================================================
+\section{The other road users: where they can be}\label{sec:objects}
+
+\subsection{What the current prediction actually does}\label{sec:prediction-scope}
+At receipt of an ego plan, the prototype takes a snapshot of each eligible observed vehicle and computes a
+\emph{time-indexed occupancy envelope}. At each future time, this envelope contains the positions and body shapes
+allowed by the chosen motion assumptions. Contact checking compares that envelope with the ego's region.
+The input to this prediction is the vehicle's measured state and dimensions. Road geometry, lane connectivity,
+turn signals and route intentions would require additional inputs and prediction logic.
+
+\begin{center}
+\small
+\begin{tabular}{p{3.0cm}p{7.0cm}p{4.0cm}}
+\toprule
+Model & Future motion represented & Implementation status \\
+\midrule
+Heading-line envelope & Forward travel along the heading at receipt, with bounded sideways displacement and
+estimate uncertainty & Default foreseeable model in T024 and T028 \\
+Turning envelope & Possible changes of heading within curvature and lateral-acceleration bounds & Implemented
+in the physical-set comparison \\
+Route-conditioned envelopes & Separate candidate paths through lanes and intersections, each with its own
+occupancy envelope & Proposed extension \\
+\bottomrule
+\end{tabular}
+\end{center}
+The default is an implemented research choice. Decision D2 still leaves its final adoption and applicability
+conditions open (Section~\ref{sec:decisions}). The package's solver continues to implement the baseline disks.
+
+\paragraph{Example of a car leaving an intersection.} Suppose a car first appears pointing towards the ego and
+could immediately turn right. The default extends its forward-motion bounds along that observed heading and
+adds the bounded sideways allowance. A right turn is covered only while the actual body stays inside that region.
+An appreciable change of heading can violate its assumptions. The turning envelope instead allows heading
+changes in either direction within its bounds, including possible right turns. Its wider region also includes
+other allowed motions. Choosing the right-hand exit specifically requires road geometry and a set of plausible
+routes, as described in Section~\ref{sec:route-extension}.
+
+\paragraph{When observations change.} Later observations can supply a new heading for a subsequent plan's
+horizon calculation. Each existing plan keeps the horizon computed at receipt (T023). Continuous monitoring
+and timely intervention belong to the proposed fast safety layer (Section~\ref{sec:safety-layer}).
+
+\subsection{What we know, and how well}
+For each known object $k\in\Kset(t)$ the car has, at time $t$:
+\begin{center}
+\small
+\begin{tabular}{p{4.6cm}p{6.0cm}p{4.0cm}}
+\toprule
+Symbol & Meaning & Source \\
+\midrule
+$\hat c_k$, $\hat\psi_k$ & box centre and heading & label at $t$ \\
+$\ell_k$, $w_k$ & half-length, half-width & label \\
+$\hat w_k$ & velocity (vector) & backward difference (Section~\ref{sec:data}) \\
+$u_k=h(\hat\psi_k)$, $n_k=h(\hat\psi_k+\pi/2)$ & unit vectors along and across the object & \\
+$\hat v_k=\hat w_k\cdot u_k$ & speed along its heading & \\
+class & vehicle, VRU, static, unknown & label \\
+\bottomrule
+\end{tabular}
+\end{center}
+Each estimate has an error bound. These are \emph{assumptions} today (the current configuration), compared with what
+our data show but not adjusted to them:
+\begin{center}
+\small
+\begin{tabular}{llll}
+\toprule
+Bound & Value & Meaning & Our data (sanity check only) \\
+\midrule
+$\eps_p$ & 0.3\,m & centre position & parked boxes wander 0.35\,m (p95 RMS) \\
+$\eps_v$ & 0.5\,m/s & speed & 0.47--0.72\,m/s (p95, T009) \\
+$\eps_\psi$ & 0.05\,rad ($2.9^\circ$) & heading & parked boxes' heading 0.05\,rad (p95) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{The task, and why it needs assumptions}
+We want a \emph{predicted region} $\Ohat_k(\tau)$ that contains the object's true body $\Occ_k(\tau)$ at every
+$\tau\in[0,\Tcap]$. Without any assumption this is hopeless: a car could, in principle, accelerate at 10\,m/s$^2$ in
+any direction. Every region is therefore derived from \emph{stated assumptions} about the object, and the guarantee
+we get is conditional: \emph{if} the object behaves as assumed, it stays in its region. The data later measure how
+often each assumption held (Section~\ref{sec:validation}).
+
+\paragraph{Two sets of assumptions.} The implementation selects both a motion regime and parameter bounds:
+\begin{description}[leftmargin=*]
+  \item[Physical:] a broader turning-capable vehicle envelope with strong acceleration, braking and cornering
+    allowances, and sprinting-pedestrian bounds. Its coverage depends on those selected bounds.
+  \item[Foreseeable:] the heading-line vehicle envelope with RSS-inspired sideways behaviour, normal
+    acceleration, and walking-pedestrian bounds. A lead car may still brake fully (UN R157).
+\end{description}
+$H$ is computed with the foreseeable set. The physical set shows how much of $H$ rests on behavioural assumptions.
+
+\paragraph{The rule for numbers (decided 12 November).} Five clips are far too few to fit anything: about 900 vehicle
+tracks and 190 VRU tracks, and successive ticks of one track are strongly correlated. Fitting a parameter to them
+and then testing $H$ on the same clips would be circular. So the data decide only the \emph{structure} of the
+equations (which effects matter). Every \emph{number} comes from physics, regulation or published studies, or is an
+explicit assumption with a sensitivity table. The data then test the result.
+
+\subsection{The baseline's region, and what is wrong with it}
+The baseline predicts the centre at constant velocity and draws a disk around it:
+\[
+\Ohat_k^{\mathrm{base}}(\tau)=\Disk\big(\hat c_k+\hat w_k\tau,\ \beta_k(\tau)+r_k\big),\qquad
+\beta_k(\tau)=\eps_p+\eps_v\tau+\tfrac12\bar a\tau^2,
+\]
+with $r_k=\sqrt{\ell_k^2+w_k^2}$ (half the box's diagonal) and $\bar a=2$\,m/s$^2$.
+
+\begin{lemma}[The baseline object bound]\label{lem:taylor}
+If $\|c_k(t)-\hat c_k\|\le\eps_p$, $\|w_k(t)-\hat w_k\|\le\eps_v$ and $\|\dot w_k\|\le\bar a$ (acceleration bounded in every
+direction), then $\|c_k(t+\tau)-\hat c_k-\hat w_k\tau\|\le\beta_k(\tau)$.
+\end{lemma}
+\begin{proof}
+Taylor's formula with integral remainder, $c_k(t+\tau)=c_k(t)+w_k(t)\tau+\int_0^\tau(\tau-s)\dot w_k(t+s)\,ds$, gives
+$\|c_k(t+\tau)-c_k(t)-w_k(t)\tau\|\le\int_0^\tau(\tau-s)\bar a\,ds=\frac12\bar a\tau^2$. Then write
+$c_k(t+\tau)-\hat c_k-\hat w_k\tau=(c_k(t)-\hat c_k)+(w_k(t)-\hat w_k)\tau+(\text{remainder})$ and bound each term.
+\end{proof}
+
+The derivation is correct. What our clips show (\texttt{spike\_t024\_object\_motion.py}; these numbers diagnose,
+they are not used as parameters) is that its \emph{structure} is wrong for vehicles:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Along versus across.} At the 90th percentile the error across an object's heading is about a third of
+    the error along it. A disk cannot express that.
+  \item \textbf{Stopped cars stay put.} After 1\,s the true box of a stopped vehicle sticks out of its predicted box
+    by 0.43\,m sideways (p99), that of a moving one by 2.0\,m. A car cannot move sideways without moving forward; a
+    disk lets it.
+  \item \textbf{Turning} at intersections makes the large sideways moves.
+  \item \textbf{$\bar a=2$ is neither a bound nor a typical value.} Speed changes over 1\,s reach $-7.2$\,m/s$^2$ in
+    our clips, and cars with ABS brake at 8.5--10.6\,m/s$^2$; yet normal driving rarely brakes harder than
+    2\,m/s$^2$.
+\end{itemize}
+
+\subsection{The shape of the revised region}
+Every revised region for a vehicle is a rectangle aligned with the object's estimated axes, described by how far it
+reaches backwards and forwards ($L_k^-$, $L_k^+$, measured from $\hat c_k$ along $u_k$) and sideways ($\Lambda_k$):
+\begin{equation}\label{eq:obj-region}
+\Ohat_k(\tau)=\big\{\hat c_k+\alpha\,u_k+\beta\,n_k:\ \alpha\in[L_k^-(\tau),L_k^+(\tau)],\ |\beta|\le\Lambda_k(\tau)\big\}.
+\end{equation}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=0.55]
+  \draw[->] (-3,0) -- (15,0) node[right] {$u_k$};
+  \draw[->] (0,-3.2) -- (0,2.8) node[left] {$n_k$};
+  \draw[thick,red!70!black,fill=red!10] (-1.945,-0.885) rectangle (1.945,0.885);
+  \node[red!70!black] at (0,-1.4) {\small box at $t$};
+  \draw[thick,orange!80!black] (1.2,-2.4) rectangle (13.5,2.4);
+  \draw[decorate,decoration={brace,amplitude=5pt}] (13.8,2.4) -- (13.8,0) node[midway,right=6pt] {$\Lambda_k(\tau)$};
+  \draw[<->] (0,-2.9) -- (1.2,-2.9) node[midway,below] {\small $L_k^-$};
+  \draw[<->] (0,3.3) -- (13.5,3.3) node[midway,above] {\small $L_k^+(\tau)$};
+  \node[orange!80!black,align=center] at (7.5,0.9) {\small predicted region $\Ohat_k(\tau)$};
+\end{tikzpicture}
+\caption{The revised region of a moving vehicle at a time $\tau>0$: a rectangle in the object's own axes, reaching
+from $L_k^-$ (if it brakes as hard as allowed) to $L_k^+$ (if it accelerates), and $\Lambda_k$ to each side.}
+\label{fig:region}
+\end{figure}
+
+\subsection{Vehicles following their current heading line (the default)}\label{sec:lane}
+Here ``lane following'' means that the lane is approximated locally by the vehicle's heading line at receipt.
+The implementation keeps that line fixed over the prediction window. A curved lane, a substantial lane change,
+or an intersection turn therefore needs an applicability check or a broader motion regime.
+
+\begin{assumption}[Lane-following vehicle]\label{ass:lane}
+Over $[0,T]$:
+\begin{enumerate}[label=(\alph*),leftmargin=*,nosep]
+  \item \emph{Estimates:} $\|c_k(t)-\hat c_k\|\le\eps_p$, $|\psi_k(t)-\hat\psi_k|\le\eps_\psi$,
+    $|v_k(t)-\hat v_k|\le\eps_v$.
+  \item \emph{Forward only, no slip:} the rear axle moves along the heading with speed $v_k\ge0$ (no reversing
+    within the horizon).
+  \item \emph{Speed limits:} $-b_{\max}\le\dot v_k\le a_{\max}$ and $v_k\le v_{\max}$.
+  \item \emph{Heading line kept:} the vehicle keeps its true heading at $t$; its lane runs along that line.
+  \item \emph{Sideways behaviour (RSS):} relative to that line, its lateral speed is at most $\nu(s)$, which grows at
+    $a^{\mathrm{lat}}_{\mathrm{acc}}$ for a response time $\rho_o$ and then falls at $a^{\mathrm{lat}}_{\mathrm{brk}}$
+    to zero; its lateral position may also fluctuate by $\mu$.
+  \item \emph{Rigid box,} centre between the rear axle and $\ell_k$ ahead of it.
+\end{enumerate}
+\end{assumption}
+
+\paragraph{How far along.} The speed stays between
+$v^-(s)=\max(0,\hat v_k-\eps_v-b_{\max}s)$ and $v^+(s)=\min(v_{\max},\hat v_k+\eps_v+a_{\max}s)$, so the distance
+travelled lies between $S^-(\tau)=\int_0^\tau v^-$ and $S^+(\tau)=\int_0^\tau v^+$.
+
+The lower speed reaches zero at $\tau=(\hat v_k-\eps_v)/b_{\max}$ and stays there; integrating,
+\begin{equation}\label{eq:stop}
+S^-(\tau)=\int_0^\tau v^-=\frac{(\hat v_k-\eps_v)^2}{2b_{\max}}\quad\text{for }\tau\ge\frac{\hat v_k-\eps_v}{b_{\max}},
+\end{equation}
+the stopping distance ($0.6125$\,m for $\hat v_k=4$\,m/s). This is where ``no reversing'' enters: without the
+$\max(0,\cdot)$ the lower bound would turn negative and the car would be allowed to back towards us.
+
+\paragraph{How far sideways.} The RSS lateral response (Shalev-Shwartz et al.; values suggested by Intel's
+reference library): $\rho_o=2$\,s, $a^{\mathrm{lat}}_{\mathrm{acc}}=0.2$\,m/s$^2$,
+$a^{\mathrm{lat}}_{\mathrm{brk}}=0.8$\,m/s$^2$, $\mu=0.1$\,m.
+
+\paragraph{What is borrowed from RSS.} Intel's parameter discussion presents these numbers as configurable
+suggestions~\cite{adrsslib}. Our envelope starts with $\nu(0)=0$ and starts the response clock at prediction time.
+In RSS, the proper response is tied to the onset of a dangerous situation and accounts for lateral motion
+at that time~\cite{rss2017}. Applying this response-shaped bound to a surrounding vehicle therefore introduces
+a behavioural assumption whose coverage must be measured. An ongoing cut-in can require a nonzero initial
+lateral velocity and a changing heading. The envelope also treats sideways displacement and box orientation
+separately, so its relation to a no-slip steering trajectory needs assessment when defining its applicability.
+
+The lateral speed reaches $0.2\cdot2=0.4$\,m/s at the end of the response, after $\frac12\cdot0.2\cdot2^2=0.4$\,m;
+braking at 0.8\,m/s$^2$ then takes 0.5\,s and $0.4^2/(2\cdot0.8)=0.1$\,m. The RSS response therefore moves a car at most
+\begin{equation}\label{eq:rss-lat}
+\int_0^\infty\nu=0.5\ \text{m sideways, over 2.5\,s.}
+\end{equation}
+
+A second, purely geometric bound protects stopped cars:
+
+\begin{lemma}[Curvature cap]\label{lem:curv-cap}
+A path that starts along a line and never curves tighter than $\kappa_{\max}$ is, after arc length $S$, at most
+$\kappa_{\max}S^2/2$ from that line. While $\kappa_{\max}S\le\pi/2$ it is even at most $(1-\cos\kappa_{\max}S)/\kappa_{\max}$,
+the offset of the circle of radius $1/\kappa_{\max}$.
+\end{lemma}
+\begin{proof}
+The heading after arc length $s$ differs from the initial one by at most $\kappa_{\max}s$, and the offset is
+$y(S)=\int_0^S\sin\varphi(s)\,ds$. Since $|\sin\varphi|\le|\varphi|\le\kappa_{\max}s$, $|y(S)|\le\kappa_{\max}S^2/2$. While
+$\kappa_{\max}s\le\pi/2$, $\sin$ is increasing, so $|\sin\varphi(s)|\le\sin(\kappa_{\max}s)$ and
+$|y(S)|\le\int_0^S\sin(\kappa_{\max}s)\,ds=(1-\cos\kappa_{\max}S)/\kappa_{\max}$.
+\end{proof}
+The tighter bound fails beyond $\pi/2$: a path that turns a quarter circle and then drives straight sideways gains one
+metre of offset per metre, more than the circle, which is already turning back. (An earlier version of this report
+claimed it up to $\pi$; the Lean proof needs $\pi/2$.) For $\kappa_{\max}=0.2$\,m$^{-1}$ and $S=1$\,m the offset is at
+most 0.1\,m: a car that has barely moved cannot have moved sideways.
+
+The sideways allowance for behaviour is therefore $D(\tau)=\min\big(\int_0^\tau\nu,\ \tfrac12\kappa_{\max}S^+(\tau)^2\big)+\mu$.
+
+\begin{proposition}[Region of a lane-following vehicle]\label{prop:lane}
+Under Assumption~\ref{ass:lane}, $\Occ_k(\tau)\subseteq\Ohat_k(\tau)$ with
+\begin{align*}
+L_k^-&=\cos\eps_\psi\,S^--D\sin\eps_\psi-\ell'(\eps_\psi)-\eps_p,\qquad
+L_k^+=S^++D\sin\eps_\psi+\ell'(\eps_\psi)+\eps_p,\\
+\Lambda_k&=\underbrace{\sin\eps_\psi\,S^+}_{\text{heading uncertainty}}+\underbrace{D}_{\text{behaviour}}+\underbrace{w'(\eps_\psi)+\eps_p}_{\text{size, position}},
+\end{align*}
+with $\ell'$, $w'$ from Lemma~\ref{lem:rot}.
+\end{proposition}
+\begin{proof}
+The heading is constant, so the centre moves exactly like the rear axle: a distance in $[S^-,S^+]$ along the true
+heading line, plus at most $D$ across it. The true line is tilted by at most $\eps_\psi$ against $u_k$; projecting
+onto $u_k$ and $n_k$ gives the $\cos\eps_\psi$ and $\sin\eps_\psi$ terms. The box keeps its heading, within $\eps_\psi$
+of $\hat\psi_k$, so Lemma~\ref{lem:rot} gives the half-dimensions. The initial centre error adds $\eps_p$.
+\end{proof}
+
+\paragraph{Reading $\Lambda_k$.} The three terms are of very different nature:
+\begin{itemize}[leftmargin=*]
+  \item $\sin\eps_\psi\,S^+$ is \emph{our} ignorance: if we know a car's heading only to 0.05\,rad, then for every
+    metre it drives it may, as far as we know, have moved 5\,cm sideways, although it is not moving sideways at all.
+    It grows with speed and time. The experiments called ``lane map'' set $\eps_\psi=0$ as an idealised
+    heading-knowledge proxy. Their forward line remains the observed vehicle heading. A real map-based model
+    would additionally need lane association, curvature, connectivity and map uncertainty.
+  \item $D$ is the car's behaviour, at most $0.5+0.1=0.6$\,m.
+  \item $w'+\eps_p$ is the box itself, slightly enlarged.
+\end{itemize}
+
+\paragraph{Example: a car in the next lane.} For a $3.89\times1.77$\,m car at 10\,m/s (foreseeable set,
+$a_{\max}=3.5$\,m/s$^2$): at $\tau=0$, $\Lambda=0+0.1+0.981+0.3=1.381$\,m. At $\tau=1$\,s, $S^+=10.5+\frac12\cdot3.5=12.25$\,m,
+$\sin(0.05)\cdot12.25=0.612$\,m and $D=0.1+0.1=0.2$\,m (the curvature cap, 15\,m, does not bind), so
+\begin{equation}\label{eq:lambda1}
+\Lambda(1\,\text{s})=0.612+0.2+0.981+0.3=2.093\ \text{m}.
+\end{equation}
+The heading term is already the largest after one second.
+
+\paragraph{Other published lateral assumptions.} No regulation states one ``foreseeable'' lateral speed. The
+alternatives, used in the sensitivity table of Section~\ref{sec:results}: IEEE 2846-style bounds from the UniD
+dataset (0.31\,m/s, 1.18\,m/s$^2$), a regulated lane change (UN R79: at most 1\,m/s$^2$, about 0.7\,m/s across), and the
+cut-in of UN R157 (up to 3.0\,m/s). RSS is the only one with an end to the sideways motion.
+
+\paragraph{Two options.} \emph{Option Y (yielding):} a stopped vehicle ($\|\hat w_k\|<0.5$\,m/s) that pulls out must
+give way, so it is treated as a static box. This switch is implemented and off by default.
+\emph{Option T (turning)} proposes applying the turning envelope to vehicles slower than 5\,m/s. The current
+T024/T028 experiment variants expose turning through the physical set. Selecting the turning regime per vehicle
+under foreseeable bounds remains integration work.
+
+\subsection{Vehicles that may turn (physical comparison and proposed option T)}\label{sec:turning}
+For a vehicle that may turn, the heading is no longer fixed. Its yaw rate is limited by the tightest turn,
+$\kappa_{\max}v$, and by the lateral acceleration the tyres (physical) or the driver's comfort (foreseeable) allow,
+$a_\perp(v)/v$:
+\[
+|\dot\psi_k|\le\omega(v)=\min\big(\kappa_{\max}v,\ a_\perp(v)/v\big).
+\]
+The heading can then drift by $\bar\Delta(\tau)=\eps_\psi+\int_0^\tau\max_{v\in[v^-,v^+]}\omega(v)\,ds$, and the
+region's sideways reach grows like $\int v^+\sin\bar\Delta$, plus the swing of the box about its rear axle. The full
+statement and proof are Proposition~1 of the T024 derivation. The key consequence is lesson L3:
+
+In particular a parked car ($\hat v_k=0$) can turn only while it moves forward ($\omega\le\kappa_{\max}v$), so by
+Lemma~\ref{lem:curv-cap} its sideways move after a distance $S$ is at most $\kappa_{\max}S^2/2$: zero until it has
+started to move.
+
+\subsection{Modelling candidate paths through an intersection}\label{sec:route-extension}
+A proposed extension would associate a vehicle with the road network and construct the plausible routes from
+its current state. For an intersection these might include straight ahead, left and right, according to road
+connectivity and applicable rules. Each route $r$ would have a curved reference path and an occupancy envelope
+$\Ohat_{k,r}(\tau)$ covering its timing, estimation and tracking uncertainty. The combined prediction would be
+\[
+\Ohat_k^{\mathrm{routes}}(\tau)=\bigcup_{r\in\mathcal{R}_k(t)}\Ohat_{k,r}(\tau),
+\]
+where $\mathcal{R}_k(t)$ is the set of routes retained using information available at receipt.
+Contact checking would test the ego region against every retained route envelope. Excluding a route would
+require a stated justification and an assessment of missed manoeuvres. This extension requires map geometry,
+vehicle-to-lane association and route selection logic. The reported ``lane map'' sensitivity runs evaluate
+only the heading-error proxy described above. T025's pure-pursuit comparison below studies lane-relative
+tracking uncertainty and leaves intersection route construction as future work.
+
+\subsection{Pedestrians and other free movers}
+People can move in any direction, so the disk is the right shape for them.
+
+\begin{proposition}[Pedestrians]\label{prop:ped}
+If $\|c_k(t)-\hat c_k\|\le\eps_p$, $\|w_k(t)-\hat w_k\|\le\eps_v$, $\|\dot w_k\|\le a_p$ and $\|w_k\|\le v_{p,\max}$, then
+\[
+\Occ_k(\tau)\subseteq\Big[\Disk\big(\hat c_k+\hat w_k\tau,\ \eps_p+\eps_v\tau+\tfrac12a_p\tau^2\big)\cap\Disk\big(\hat c_k,\ \eps_p+v_{p,\max}\tau\big)\Big]\oplus\Disk_{r_k}.
+\]
+\end{proposition}
+
+\begin{proof}
+The true centre is in the first disk by Lemma~\ref{lem:taylor} (with $a_p$), and in the second because it moved at
+most $v_{p,\max}\tau$ from a point within $\eps_p$ of $\hat c_k$. The body is within $r_k$ of its centre.
+\end{proof}
+If the ego region $E$ misses one disk $A$, it misses $A\cap B$, since $E\cap(A\cap B)\subseteq E\cap A$. So one positive
+margin suffices: the margin to a pedestrian is the \emph{larger} of the two.
+
+Values: walking, $a_p=0.6$\,m/s$^2$ and $v_{p,\max}=2.0$\,m/s (Koschi et al.), raised to the observed speed plus
+0.1\,m/s when a person is seen moving faster. Physical: sprinters, 6.5\,m/s$^2$ and 9.5\,m/s.
+
+\paragraph{The rest.} \emph{Static objects} are their box enlarged by $\eps_p$. Objects of \emph{unknown} class are
+treated like pedestrians but with vehicle-level limits.
+
+\subsection{Could other drivers be modelled as trackers too?}\label{sec:pp-others}
+Your suggestion applied to others: assume each driver steers back towards the centre of their lane with pure pursuit,
+so their sideways motion is corrected rather than bounded by the RSS rule (T025). The model:
+\begin{itemize}[leftmargin=*]
+  \item the driver's lookahead is $L=\max(3\,\text{m},\,T_pv)$ with a human preview time $T_p$ of 1--2\,s (Donges;
+    Land \& Lee; Lappi);
+  \item at $t$ the car may be up to $\lambda=0.375$\,m off its lane centre (the ``lateral wandering'' of UN R157)
+    and moving sideways at up to 0.31\,m/s (IEEE 2846, UniD), so its angle to the lane is at most
+    $\theta_m=\arcsin(0.31/v)$;
+  \item by the pure-pursuit solution~\eqref{eq:pp-sol}, its sideways move relative to the lane is then bounded:
+    at most $1.043\lambda+0.322\,\theta_mL$.
+\end{itemize}
+
+\paragraph{Why it did not help.} The bound is relative to the \emph{lane}, and we do not know where the lane is:
+\begin{itemize}[leftmargin=*]
+  \item without a map, the lane's direction is known only to $\eps_\psi+\theta_m$, so the drift term becomes
+    $\sin(\eps_\psi+\theta_m)S^+$, worse than RSS's $\sin\eps_\psi S^+$;
+  \item at low speed $\theta_m$ is large, and for a stopped car any angle is possible: the model then steers it
+    across its region into its lane.
+\end{itemize}
+On all plans the median $\Hc$ drops from 1.25\,s (RSS) to 0.55\,s without a map. With the lane-map proxy it drops
+from 1.80 to 0.85\,s, and with the lane-map proxy and option Y from 2.05 to 1.95\,s (Table~\ref{tab:others}).
+Tracker models of other drivers need a real map: the lane's centre and direction known, so the car's offset and angle
+are observed rather than bounded.

@@ -1,0 +1,56 @@
+%======================================================================
+\section{Parameters and their sources}\label{app:params}
+No value is fitted to our clips. The last column only shows that none is wildly off.
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{1.9cm}p{3.3cm}p{2.9cm}p{4.3cm}p{2.0cm}}
+\toprule
+Symbol & Meaning & Value & Source & Our data \\
+\midrule
+\multicolumn{5}{l}{\emph{Ego tube (Section~\ref{sec:tube})}} \\
+$n_e$, $n_\theta$ & localisation & 0.29\,m, $0.50^\circ$ & Reid et al.\ 2019, local roads, alert limits (95\,\%: 0.10\,m, $0.17^\circ$) & --- \\
+$w_a$ & actuation & 0.0019\,m$^{-1}$ & $(3^\circ+1^\circ)/13.4/W$: Simpore et al.\ 2026, HELLA, Toyota & --- \\
+$T_n$ & noise time constant & 0 (white) & assumption (D7); 1\,s, 5\,s shown & --- \\
+$\Delta t$ & controller step & 0.05\,s & assumption & --- \\
+margin & linearisation & $\times1.2$ lateral, $\times1.35$ heading & measured on the nonlinear model under its worst-case disturbance & --- \\
+$\rho_{\mathrm{lon}}$ & along-track & 0.2\,m & assumption (D8) & --- \\
+$\rho_p$, $\bar e_\theta$ & constant tube (T024) & 0.2\,m, 0.05\,rad & assumption; comparison only & --- \\
+$\Delta_{\mathrm{sw}}$ & switch latency & 0.1\,s & assumption & --- \\
+$\kappa_{\max}$ & tightest curvature & 0.2\,m$^{-1}$ & assumption (5\,m radius) & p99 0.11 \\
+\midrule
+\multicolumn{5}{l}{\emph{Estimates}} \\
+$\eps_p$ & position & 0.3\,m & assumption (configuration) & 0.35\,m \\
+$\eps_v$ & speed & 0.5\,m/s & assumption (configuration) & 0.47--0.72 \\
+$\eps_\psi$ & heading & 0.05\,rad & assumption; 0 with a lane map & 0.05\,rad \\
+\midrule
+\multicolumn{5}{l}{\emph{Physical set}} \\
+$b_{\max}$ & braking & 10\,m/s$^2$ & ABS on dry road 8.5--10.6 (Miller et al.\ 2023) & $-7.2$ (1\,s) \\
+$a_{\max}$ & acceleration & 5\,m/s$^2$ & observed max 4.43 (Bosetti et al.\ 2014) & 4.6 (1\,s) \\
+$a_\perp$ & lateral acceleration & 10\,m/s$^2$ & tyre friction & --- \\
+$a_p$, $v_{p,\max}$ & pedestrian & 6.5\,m/s$^2$, 9.5\,m/s & sprinters (di Prampero et al.\ 2005) & 2.6\,m/s \\
+\midrule
+\multicolumn{5}{l}{\emph{Foreseeable set (used for $H$)}} \\
+$b_{\max}$ & braking & 10\,m/s$^2$ & a lead may brake fully (UN R157) & --- \\
+$a_{\max}$ & acceleration & 3.5\,m/s$^2$ & RSS (Intel ad-rss-lib) & --- \\
+lateral & RSS response & $\rho_o=2$\,s, 0.2/0.8\,m/s$^2$, $\mu=0.1$\,m & RSS (Shalev-Shwartz et al.), ad-rss-lib & --- \\
+$a_\perp(v)$ & turning (option T) & $\frac{5.22}{\sqrt{1+(v/14.84)^4}}$ & normal driving (Bosetti et al.\ 2014) & --- \\
+$v_{\mathrm{turn}}$ & option T threshold & 5\,m/s & assumption & --- \\
+$a_p$, $v_{p,\max}$ & pedestrian & 0.6\,m/s$^2$, 2.0\,m/s & Koschi et al.\ 2018 & 1.7\,m/s \\
+\midrule
+\multicolumn{5}{l}{\emph{Pure pursuit, ego (the stand-in controller)}} \\
+$k$, $L_{\min}$, $L_{\max}$ & lookahead & 0.46 and 1.0\,s, 3--25\,m & Snider 2009, \S2.2.1 (sweeps 0.1--1.0\,s) & --- \\
+& & 2.24\,s, 3--12\,m & Kuwata et al.\ 2009 (MIT Talos) & --- \\
+& & 2.4\,s, 4.35--15\,m & Autoware defaults (software) & --- \\
+steering & delay, lag, rate & 0.2\,s + 0.2\,s & Xu et al.\ 2021 (delay measured on an MKZ; lag tuned) & --- \\
+& & lag 0.3\,s, 0.33\,rad/s & Kuwata et al.\ 2009 & --- \\
+& & 0.24\,s + 0.27\,s & Autoware MPC defaults & --- \\
+\midrule
+\multicolumn{5}{l}{\emph{Pure pursuit, other drivers (T025)}} \\
+$T_p$ & human preview time & 1--2\,s & Donges 1977; Land \& Lee 1994; Lappi 2022 & --- \\
+$\lambda$ & offset from lane centre & 0.375\,m & UN R157 Annex 3 & --- \\
+$v_{\mathrm{lat}}$ & lateral speed & 0.31\,m/s & IEEE 2846 / UniD (Certad et al.\ 2023) & --- \\
+\bottomrule
+\end{tabular}
+\end{center}

@@ -4,10 +4,16 @@
 **Status:** in-progress
 **Depends on:** E02
 
-## Goal
+## Current scope after consolidation on 2 December 2026
+
+The completed baseline runner (T014), revised derivation (T024), tracker experiments (T025), report (T026), existing verification artifacts (T027) and ego tube (T028) form the consolidated research foundation. Completion refers to their delivered code and report scope. Object-side validity and system readiness are assessed through [the validation roadmap](../VALIDATION_ROADMAP.md).
+
+The baseline equations below document the historical comparison. The revised models currently run in research scripts. T030 and T035 package and integrate them. T015, T016, T017 and T019 retain their IDs and now specify the shared revised-model evaluation.
+
+## Original goal
 **What H is for (T023):** in a real system, the car computes H once, when it receives a plan from
 the Alpamayo server. H is how long it is safe to keep following that plan. The next inference
-request carries H, and the server's priority scheduler serves the shortest H (earliest deadline)
+request carries the absolute deadline t_receipt + H, and the server's priority scheduler serves the earliest deadline
 first. So H must be both useful (not too short) and safe.
 
 On the dataset, for every plan, at the tick it is received, compute H once with the PDF's baseline
@@ -19,7 +25,7 @@ equations. Then answer two questions:
 their Alpamayo plans (e.g. every 0.3 s) and simulates them. This epic takes those plans as given,
 in the T011 format. Until they exist, the recorded path (T011) is a stand-in.
 
-## Principles
+## Baseline-stage principles
 Decided 2026-10-31, revised by T023 on 2026-11-12.
 - **Minimal equations:** exactly the PDF baseline.
   - ego and objects as disks;
@@ -46,7 +52,7 @@ Decided 2026-10-31, revised by T023 on 2026-11-12.
 - **Results:** the distribution of H (A) and its safety with a 95% confidence bound (B). The share
   of plans with H below the inference time is reported, but no latency or scheduler is simulated.
 
-## Equations (PDF, baseline)
+## Historical equations (PDF, baseline)
 For a plan received at tick t, for τ ∈ [0, T_cap]:
 
 **Reference and ego**
@@ -70,7 +76,7 @@ For a plan received at tick t, for τ ∈ [0, T_cap]:
 Alpamayo's plan length). The recorded stand-in runs to the end of the clip, so the cap makes its H
 comparable with Alpamayo's.
 
-## Scope
+## Baseline-stage scope
 - In scope:
   - the reference format;
   - the recorded-path stand-in;
@@ -90,14 +96,14 @@ comparable with Alpamayo's.
   - sensitivity sweeps over the config (a later experiment: the unsafe rate against the median H);
   - validating the ego tracking bounds (needs a controller; T018).
 
-## Exit criteria
+## Validation delivery criteria
 - [ ] For each reference source: a per-plan results table and the answer to A: median, mean
       (with and without capped plans), std, min, percentiles, histogram, share capped, share below
       the inference time.
 - [ ] For the same plans, the answer to B: the share unsafe (contact before H), by cause (objects
       known at t, objects unknown at t, total), each with a 95% upper bound; and the slack H* − H.
 - [ ] Rerun: at any plan, the trajectory, the ego growing along it until H, each object's predicted
-      disk, the limiting object, and where contact happened if the plan was unsafe.
+      region, the limiting object, and where contact happened if the plan was unsafe.
 
 ## Tickets
 | ID | Type | Title | Status |
@@ -106,10 +112,18 @@ comparable with Alpamayo's.
 | T012 | Task | Alpamayo trajectory import | done |
 | T013 | Task | Horizon config + baseline H solver | done |
 | T014 | Task | Horizon runner: one H per plan | done |
-| T015 | Task | Safety check: was H actually safe? | todo |
-| T016 | Experiment | H: how long, and was it safe? | todo |
-| T017 | Task | Rerun view of the horizon | todo |
+| T015 | Task | Contact validation against the labelled future | todo |
+| T016 | Experiment | Horizon usefulness and nominal contact experiment | todo |
+| T017 | Task | Inspect occupancy envelopes, horizons and contact in Rerun | todo |
 | T018 | Decision | What the truth check validates | done |
-| T019 | Experiment | Do the object bounds hold on our scenes? | todo |
+| T019 | Experiment | Measure full-body object-envelope coverage | todo |
 | T023 | Decision | What H means: once per plan on receipt, checked against the true future | done |
-| T024 | Spike | A revised derivation of H | review |
+| T024 | Spike | A revised derivation of H | done |
+| T025 | Spike | Tracker (pure-pursuit) models for the ego tube and other drivers | done |
+| T026 | Task | Report from first principles (docs/report) | done |
+| T027 | Task | Lean proofs of the report's mathematics (verification/) | done |
+| T028 | Task | The ego's tracking tube, derived (closed loop); formal report | done |
+
+## Next milestones
+
+E04 coordinates full-body coverage through T019. E05 coordinates numerical geometry, revised integration and contact evaluation through T015–T017. E06 covers Runpod snapshot generation and Alpamayo evaluation. E07 covers ego control, receipt-time semantics and serving readiness. See [the roadmap](../VALIDATION_ROADMAP.md) for dependency order.

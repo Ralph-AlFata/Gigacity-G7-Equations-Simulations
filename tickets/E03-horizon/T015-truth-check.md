@@ -1,88 +1,45 @@
-# T015 — Safety check: was H actually safe?
+# T015 — Contact validation against the labelled future
 
 **Type:** Task
 **Epic:** E03
 **Status:** todo
-**Depends on:** T014
+**Depends on:** T035, T036, T037
 
 ## Goal
-For every plan's H (T014), play the true future and answer: if the car had followed this plan
-exactly, would it have touched a real object before H? Also measure how much time H gave away,
-and which prediction broke when it failed.
+Deliver the contact evaluator coordinated by [E05](../E05-contact-validation/README.md). For each plan and its H, determine whether the nominal ego footprint contacts a labelled future object before or at H.
 
-This check may use the future: it is the environment, not what the car knew (E02 principles).
+## Delivery breakdown
 
-## Inputs → Outputs
-- Inputs: a run from T014; the same scene and reference.
-- Outputs: `safety.parquet` next to `horizons.parquet`, with one row per (tick, sample).
+- T034 establishes conservative interval coverage and contact conventions.
+- T035 supplies the revised horizon run with solver inclusion/exclusion records.
+- T036 computes truth-contact brackets along each reference.
+- T037 joins horizons, object-envelope evidence, attribution and censoring.
+
+## Inputs and outputs
+
+Read the scene, reference, effective solver configuration and horizon run. Write safety.parquet and run metadata beside horizons.parquet, with one outcome per clip, origin tick, sample and reference source. Keep auxiliary per-contact and per-object diagnostics traceable.
 
 ## Specification
-**The ego follows the plan exactly (T023).** At time t+τ its box is the scene's ego footprint
-(`meta.json`, around the rear axle) placed at the plan's pose: position p_ref(t+τ), heading
-yaw_ref(t+τ), linearly interpolated between plan steps. It is not enlarged by ρ(τ), because there is
-no tracking error to cover (T018).
 
-**Objects are the true ones:** every object that exists at t+τ, whether or not it was in the scene
-at t, with its labeled box at its true pose (scene ticks, interpolated between ticks). Each one is
-put in one of three groups by its state at t:
-- `known`: `in_scene = true` at t. H took it into account.
-- `unobserved`: it existed at t but `in_scene = false`. This is about the lidar rule (T008), not
-  the equations.
-- `new_object`: it did not exist at t.
+- Place the uninflated scene footprint at the plan's rear-axle pose. Report nominal plan contact as an object-side replay result.
+- Replay all labelled objects at supported future times, including objects excluded by solver policy.
+- Attribute objects at the origin as used_by_solver, observed_but_excluded, unobserved or new. Preserve missing-velocity and follower exclusions.
+- Record the earliest contact brackets overall and by group, contact IDs, H_star, numerical status and truth support.
+- Mark unsafe for confirmed contact at or before H, safe for an entirely clear supported prefix, and unknown for insufficient truth or unresolved numerics.
+- Store exact or censored slack and connect envelope exits from T031 even when there is no contact.
+- Use interval coverage from T034 so grazing or rotating-body contacts between grid samples are handled.
 
-The last two together are **unknown at t**.
+## Interpretation
 
-**Contact** means the planar distance between the ego box and an object box is ≤ 0. It is evaluated
-on a 0.01 s grid over [0, T_cap], and bisected to 1 ms at the first contact, as the solver does.
-
-**Per plan:**
-- `H_contact_known_s`, `H_contact_unknown_s`: the first contact with a known object and with an
-  unknown object. Empty if there is none before T_cap or before the truth runs out.
-- `H_contact_s` (H\*): the earlier of the two. This is the plan's real time to contact.
-- `outcome`:
-  - `unsafe`: some contact at τ ≤ H;
-  - `safe`: no contact over [0, H];
-  - `unknown`: the clip ends before H and there was no contact before it. `truth_until_s` records
-    where the truth stops.
-- `unsafe_known`, `unsafe_unknown`: the same test against each group alone. They are what T016
-  reports separately; `unsafe` is the total.
-- `contact_track_id`, `contact_group` (`known` / `unobserved` / `new_object`) of the first contact.
-- `slack_s` = H\* − H when a contact exists after H. When no contact exists, `slack_s` is a lower
-  bound, T_cap − H, flagged by `slack_censored = true`.
-- **Prediction check, a diagnostic.** For each known object, did its true center stay inside its
-  predicted disk ôₖ(τ) ± βₖ(τ) over [0, H]? It records `n_prediction_breaks`, and the first
-  break's `track_id` and τ. This explains unsafe-known plans, and also flags lucky plans where a
-  prediction broke but nothing was hit.
-
-## Assumptions
-- The scene labels are the truth (T001).
-- **Objects do not react.** They replay what they did around the real car. When a plan differs from
-  what the real car did, a car behind may "hit" the plan because it braked for the real car. Such
-  cases are found when unsafe plans are inspected, and are stated with the results.
-- **The recorded stand-in is safe by construction:** the real car drove it without contact. For it,
-  this check tests the code only. The prediction check is still meaningful.
-
-## Subtasks
-- [ ] Oriented-box contact along a plan (planar)
-- [ ] Group objects at t; per-group first contact; outcome and slack
-- [ ] Prediction check
-- [ ] CLI `horizon-safety --run …`
+The surrounding objects replay their original reactions to the real vehicle. The recorded reference exercises geometry and data consistency. Generated references in E06 permit nominal counterfactual contact evaluation. Controller tracking is addressed in T045, while receipt-time execution is specified in T044.
 
 ## Acceptance criteria
-- [ ] Test: a straight plan toward a static box gives H\* equal to the analytic contact time, within
-      1 ms.
-- [ ] Test: two boxes passing side by side, clear by 0.2 m but with overlapping disks, give no
-      contact.
-- [ ] Test: an object that appears after t and cuts across the plan before H gives `unsafe`,
-      `unsafe_unknown`, `contact_group = new_object`, and not `unsafe_known`.
-- [ ] Test: an object that exists at t with `in_scene = false` and cuts across gives
-      `contact_group = unobserved`.
-- [ ] Test: a known object accelerating harder than ā breaks H: `unsafe_known`, and a prediction
-      break recorded for it.
-- [ ] Test: with only known objects, moving at constant velocity, and with disks that contain the
-      boxes, `unsafe_known` is never true.
-- [ ] Test: a clip ending before H, with no contact before it, gives `outcome = unknown`.
-- [ ] Rerun check: see T017.
+
+- [ ] T036 and T037 acceptance cases pass through the normal evaluator entry point.
+- [ ] All input plans, excluded objects and unavailable truth reconcile with reported counts.
+- [ ] Results retain uncertainty and censoring.
+- [ ] A reproducible invocation and effective configuration are recorded.
+- [ ] T017 can inspect representative failures, excluded-object contacts and censored cases.
 
 ## Outcome
-<Filled in when done.>
+Pending implementation and evidence. The baseline-only specification was replaced on 2 December 2026 after the T024–T028 research consolidation.

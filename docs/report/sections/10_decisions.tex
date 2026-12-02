@@ -1,0 +1,58 @@
+%======================================================================
+\section{Decisions: taken and open}\label{sec:decisions}
+
+\subsection{Taken}
+\begin{center}
+\small
+\begin{tabular}{p{3.0cm}p{9.0cm}l}
+\toprule
+Decision & Content & Where \\
+\midrule
+What $H$ is & computed once on receipt; one per sample; causal; unsafe means contact & T023 \\
+Data use & environment may use the future, calculations may not & T009 review \\
+No tuning & data shape the structure; numbers from physics, regulation, literature & 12 Nov. \\
+D1: the deadline & $\Hc$, with a fast safety layer owning the reaction & 24 Nov. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Open}
+\begin{description}[leftmargin=*]
+  \item[D2. The lateral assumption for other vehicles.] The implemented default is the heading-line envelope
+    with RSS-inspired lateral response. Final adoption and the conditions under which it applies remain open.
+    Alternatives include IEEE 2846-style bounds, a regulated lane change, or a cut-in (Table~\ref{tab:e1}).
+    Intersection turns and curved lanes require broader motion assumptions or candidate route envelopes
+    (Sections~\ref{sec:turning} and~\ref{sec:route-extension}).
+  \item[D3. Responsibility rules.] Followers excluded (Assumption~\ref{ass:a2}, on by default); option Y (stopped
+    vehicles yield; worth 0.4\,s of median $\Hc$ with the T024 constant tube); proposed option T (slow vehicles
+    may turn, per-vehicle selection still to integrate).
+  \item[D4. Heading knowledge and road geometry.] Establish $\eps_\psi$ as a perception requirement and define
+    the map inputs needed for lane association and candidate paths. The ``lane map'' proxy sets $\eps_\psi=0$
+    along the observed heading. Its median gain is 0.55\,s with the T024 constant tube and 0.10\,s with the
+    T028 default tube. Route-conditioned prediction is proposed in Section~\ref{sec:route-extension}.
+  \item[D5. Switch latency] $\Delta_{\mathrm{sw}}$ (0.1\,s assumed): subtract it from the deadline, or leave it to the
+    safety layer (Section~\ref{sec:safety-layer}). The fallback braking $b_e$ is now the safety
+    layer's business.
+  \item[D6. The ego tube] derived in Section~\ref{sec:tube} for a stand-in controller (pure pursuit) and sourced
+    actuator and localisation bounds. It needs the specification of the controller and localisation that will
+    actually drive the car; each is a module. The tube is worth up to 0.65\,s of median $\Hc$ (Table~\ref{tab:tube-hc}).
+  \item[D7. How to read the localisation bound (the largest open choice for the ego).] Reid et al.'s 0.29\,m is the
+    error a localisation system may have while the car still stays in its lane. Read as an error that can jump
+    anywhere within $\pm0.29$\,m every 50\,ms (``white'', the current default and the strict worst case), pure pursuit
+    amplifies it, and the sideways tube reaches 2.21\,m (median over plans of its peak). Read as an error that drifts
+    (band-limited, time constant 1\,s or 5\,s), the tube is 1.30\,m or 0.89\,m. Median $\Hc$: 0.95, 1.15 and 1.20\,s.
+    The drifting reading is the one consistent with how such a bound is meant and with how localisation errors
+    behave, but no source states the time structure: the localisation system's specification should.
+  \item[D8. The along-track tube] $\rho_{\mathrm{lon}}=0.2$\,m is still an assumption. A longitudinal module (speed
+    controller, its actuator, odometry and localisation errors) can be derived the same way as the lateral one.
+\end{description}
+
+\subsection{Next steps (proposed)}
+\begin{enumerate}[leftmargin=*]
+  \item Diagnose what limits $\Hc$ on our plans, as was done for $\Hr$.
+  \item Derive the along-track tube (D8), and replace the stand-in controller when the real one is known (D6).
+  \item Move the box geometry, the regions and $\Hc$ from the prototype into the package, as a solver method next to
+    the baseline (with the fast region computation of T025).
+  \item Merge the runner (T014), then build the safety check (T015) with the same boxes, and answer question B.
+  \item Run the pipeline on your Alpamayo plans.
+\end{enumerate}

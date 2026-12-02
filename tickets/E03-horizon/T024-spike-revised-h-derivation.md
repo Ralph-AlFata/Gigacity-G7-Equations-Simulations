@@ -2,7 +2,7 @@
 
 **Type:** Spike
 **Epic:** E03
-**Status:** review
+**Status:** done
 **Depends on:** T009, T013, T014, T023
 **Timebox:** one day
 
@@ -95,3 +95,6 @@ Proposed, not created until Ralph has read the derivation (Section 9 of the docu
 - T015: same boxes, fallback check, per-assumption violation record;
 - T019 rewritten: "how often does each assumption hold?" instead of "which values cover the data?".
 Decisions D1–D6 for Ralph are listed in the document.
+
+## Consolidation on 2 December 2026
+Delivered research/code/report scope is consolidated into main. Empirical object coverage and contact validation are tracked in E04/E05. The status records completion of this ticket's deliverables.
