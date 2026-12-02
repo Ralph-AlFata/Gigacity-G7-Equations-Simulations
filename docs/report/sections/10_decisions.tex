@@ -18,13 +18,18 @@ D1: the deadline & $\Hc$, with a fast safety layer owning the reaction & 24 Nov.
 
 \subsection{Open}
 \begin{description}[leftmargin=*]
-  \item[D2. The lateral assumption for other vehicles.] RSS lateral response (recommended: the only one with an end
-    to the sideways motion), IEEE 2846-style bounds, a regulated lane change, or a cut-in (Table~\ref{tab:e1}).
-    Pure pursuit is not recommended without a map (Section~\ref{sec:pp-others}).
+  \item[D2. The lateral assumption for other vehicles.] The implemented default is the heading-line envelope
+    with RSS-inspired lateral response. Final adoption and the conditions under which it applies remain open.
+    Alternatives include IEEE 2846-style bounds, a regulated lane change, or a cut-in (Table~\ref{tab:e1}).
+    Intersection turns and curved lanes require broader motion assumptions or candidate route envelopes
+    (Sections~\ref{sec:turning} and~\ref{sec:route-extension}).
   \item[D3. Responsibility rules.] Followers excluded (Assumption~\ref{ass:a2}, on by default); option Y (stopped
-    vehicles yield; worth 0.4\,s of median $\Hc$); option T (slow vehicles may turn).
-  \item[D4. Heading knowledge.] $\eps_\psi$ as a perception requirement, or a lane map that removes it (worth
-    0.55\,s of median $\Hc$).
+    vehicles yield; worth 0.4\,s of median $\Hc$ with the T024 constant tube); proposed option T (slow vehicles
+    may turn, per-vehicle selection still to integrate).
+  \item[D4. Heading knowledge and road geometry.] Establish $\eps_\psi$ as a perception requirement and define
+    the map inputs needed for lane association and candidate paths. The ``lane map'' proxy sets $\eps_\psi=0$
+    along the observed heading. Its median gain is 0.55\,s with the T024 constant tube and 0.10\,s with the
+    T028 default tube. Route-conditioned prediction is proposed in Section~\ref{sec:route-extension}.
   \item[D5. Switch latency] $\Delta_{\mathrm{sw}}$ (0.1\,s assumed): subtract it from the deadline, or leave it to the
     safety layer (Section~\ref{sec:safety-layer}). The fallback braking $b_e$ is now the safety
     layer's business.

@@ -1,11 +1,48 @@
 %======================================================================
 \section{The other road users: where they can be}\label{sec:objects}
 
+\subsection{What the current prediction actually does}\label{sec:prediction-scope}
+At receipt of an ego plan, the prototype takes a snapshot of each eligible observed vehicle and computes a
+\emph{time-indexed occupancy envelope}. At each future time, this envelope contains the positions and body shapes
+allowed by the chosen motion assumptions. Contact checking compares that envelope with the ego's region.
+The input to this prediction is the vehicle's measured state and dimensions. Road geometry, lane connectivity,
+turn signals and route intentions would require additional inputs and prediction logic.
+
+\begin{center}
+\small
+\begin{tabular}{p{3.0cm}p{7.0cm}p{4.0cm}}
+\toprule
+Model & Future motion represented & Implementation status \\
+\midrule
+Heading-line envelope & Forward travel along the heading at receipt, with bounded sideways displacement and
+estimate uncertainty & Default foreseeable model in T024 and T028 \\
+Turning envelope & Possible changes of heading within curvature and lateral-acceleration bounds & Implemented
+in the physical-set comparison \\
+Route-conditioned envelopes & Separate candidate paths through lanes and intersections, each with its own
+occupancy envelope & Proposed extension \\
+\bottomrule
+\end{tabular}
+\end{center}
+The default is an implemented research choice. Decision D2 still leaves its final adoption and applicability
+conditions open (Section~\ref{sec:decisions}). The package's solver continues to implement the baseline disks.
+
+\paragraph{Example of a car leaving an intersection.} Suppose a car first appears pointing towards the ego and
+could immediately turn right. The default extends its forward-motion bounds along that observed heading and
+adds the bounded sideways allowance. A right turn is covered only while the actual body stays inside that region.
+An appreciable change of heading can violate its assumptions. The turning envelope instead allows heading
+changes in either direction within its bounds, including possible right turns. Its wider region also includes
+other allowed motions. Choosing the right-hand exit specifically requires road geometry and a set of plausible
+routes, as described in Section~\ref{sec:route-extension}.
+
+\paragraph{When observations change.} Later observations can supply a new heading for a subsequent plan's
+horizon calculation. Each existing plan keeps the horizon computed at receipt (T023). Continuous monitoring
+and timely intervention belong to the proposed fast safety layer (Section~\ref{sec:safety-layer}).
+
 \subsection{What we know, and how well}
 For each known object $k\in\Kset(t)$ the car has, at time $t$:
 \begin{center}
 \small
-\begin{tabular}{p{4.6cm}p{6.0cm}p{4.2cm}}
+\begin{tabular}{p{4.6cm}p{6.0cm}p{4.0cm}}
 \toprule
 Symbol & Meaning & Source \\
 \midrule
@@ -40,11 +77,12 @@ any direction. Every region is therefore derived from \emph{stated assumptions} 
 we get is conditional: \emph{if} the object behaves as assumed, it stays in its region. The data later measure how
 often each assumption held (Section~\ref{sec:validation}).
 
-\paragraph{Two sets of assumptions.} The same formulas are used with two sets of numbers:
+\paragraph{Two sets of assumptions.} The implementation selects both a motion regime and parameter bounds:
 \begin{description}[leftmargin=*]
-  \item[Physical:] what an object \emph{can} do: friction-limited braking and cornering, sprinting pedestrians.
-  \item[Foreseeable:] what a \emph{normal} road user does: lane keeping with the RSS lateral behaviour, normal
-    acceleration, walking pedestrians. A lead car that brakes as hard as it can is still foreseeable (UN R157).
+  \item[Physical:] a broader turning-capable vehicle envelope with strong acceleration, braking and cornering
+    allowances, and sprinting-pedestrian bounds. Its coverage depends on those selected bounds.
+  \item[Foreseeable:] the heading-line vehicle envelope with RSS-inspired sideways behaviour, normal
+    acceleration, and walking-pedestrian bounds. A lead car may still brake fully (UN R157).
 \end{description}
 $H$ is computed with the foreseeable set. The physical set shows how much of $H$ rests on behavioural assumptions.
 
@@ -111,7 +149,11 @@ from $L_k^-$ (if it brakes as hard as allowed) to $L_k^+$ (if it accelerates), a
 \label{fig:region}
 \end{figure}
 
-\subsection{Vehicles that keep their lane (the default)}\label{sec:lane}
+\subsection{Vehicles following their current heading line (the default)}\label{sec:lane}
+Here ``lane following'' means that the lane is approximated locally by the vehicle's heading line at receipt.
+The implementation keeps that line fixed over the prediction window. A curved lane, a substantial lane change,
+or an intersection turn therefore needs an applicability check or a broader motion regime.
+
 \begin{assumption}[Lane-following vehicle]\label{ass:lane}
 Over $[0,T]$:
 \begin{enumerate}[label=(\alph*),leftmargin=*,nosep]
@@ -142,6 +184,14 @@ $\max(0,\cdot)$ the lower bound would turn negative and the car would be allowed
 \paragraph{How far sideways.} The RSS lateral response (Shalev-Shwartz et al.; values suggested by Intel's
 reference library): $\rho_o=2$\,s, $a^{\mathrm{lat}}_{\mathrm{acc}}=0.2$\,m/s$^2$,
 $a^{\mathrm{lat}}_{\mathrm{brk}}=0.8$\,m/s$^2$, $\mu=0.1$\,m.
+
+\paragraph{What is borrowed from RSS.} Intel's parameter discussion presents these numbers as configurable
+suggestions~\cite{adrsslib}. Our envelope starts with $\nu(0)=0$ and starts the response clock at prediction time.
+In RSS, the proper response is tied to the onset of a dangerous situation and accounts for lateral motion
+at that time~\cite{rss2017}. Applying this response-shaped bound to a surrounding vehicle therefore introduces
+a behavioural assumption whose coverage must be measured. An ongoing cut-in can require a nonzero initial
+lateral velocity and a changing heading. The envelope also treats sideways displacement and box orientation
+separately, so its relation to a no-slip steering trajectory needs assessment when defining its applicability.
 
 The lateral speed reaches $0.2\cdot2=0.4$\,m/s at the end of the response, after $\frac12\cdot0.2\cdot2^2=0.4$\,m;
 braking at 0.8\,m/s$^2$ then takes 0.5\,s and $0.4^2/(2\cdot0.8)=0.1$\,m. The RSS response therefore moves a car at most
@@ -189,8 +239,9 @@ of $\hat\psi_k$, so Lemma~\ref{lem:rot} gives the half-dimensions. The initial c
 \begin{itemize}[leftmargin=*]
   \item $\sin\eps_\psi\,S^+$ is \emph{our} ignorance: if we know a car's heading only to 0.05\,rad, then for every
     metre it drives it may, as far as we know, have moved 5\,cm sideways, although it is not moving sideways at all.
-    It grows with speed and time without limit. A lane map would remove it ($\eps_\psi\to0$: the lane's direction is
-    known).
+    It grows with speed and time. The experiments called ``lane map'' set $\eps_\psi=0$ as an idealised
+    heading-knowledge proxy. Their forward line remains the observed vehicle heading. A real map-based model
+    would additionally need lane association, curvature, connectivity and map uncertainty.
   \item $D$ is the car's behaviour, at most $0.5+0.1=0.6$\,m.
   \item $w'+\eps_p$ is the box itself, slightly enlarged.
 \end{itemize}
@@ -209,10 +260,12 @@ dataset (0.31\,m/s, 1.18\,m/s$^2$), a regulated lane change (UN R79: at most 1\,
 cut-in of UN R157 (up to 3.0\,m/s). RSS is the only one with an end to the sideways motion.
 
 \paragraph{Two options.} \emph{Option Y (yielding):} a stopped vehicle ($\|\hat w_k\|<0.5$\,m/s) that pulls out must
-give way, so it is treated as a static box. \emph{Option T (turning):} vehicles slower than 5\,m/s may also turn
-(next subsection). Both are off by default.
+give way, so it is treated as a static box. This switch is implemented and off by default.
+\emph{Option T (turning)} proposes applying the turning envelope to vehicles slower than 5\,m/s. The current
+T024/T028 experiment variants expose turning through the physical set. Selecting the turning regime per vehicle
+under foreseeable bounds remains integration work.
 
-\subsection{Vehicles that may turn (physical set, option T)}
+\subsection{Vehicles that may turn (physical comparison and proposed option T)}\label{sec:turning}
 For a vehicle that may turn, the heading is no longer fixed. Its yaw rate is limited by the tightest turn,
 $\kappa_{\max}v$, and by the lateral acceleration the tyres (physical) or the driver's comfort (foreseeable) allow,
 $a_\perp(v)/v$:
@@ -226,6 +279,21 @@ statement and proof are Proposition~1 of the T024 derivation. The key consequenc
 In particular a parked car ($\hat v_k=0$) can turn only while it moves forward ($\omega\le\kappa_{\max}v$), so by
 Lemma~\ref{lem:curv-cap} its sideways move after a distance $S$ is at most $\kappa_{\max}S^2/2$: zero until it has
 started to move.
+
+\subsection{Modelling candidate paths through an intersection}\label{sec:route-extension}
+A proposed extension would associate a vehicle with the road network and construct the plausible routes from
+its current state. For an intersection these might include straight ahead, left and right, according to road
+connectivity and applicable rules. Each route $r$ would have a curved reference path and an occupancy envelope
+$\Ohat_{k,r}(\tau)$ covering its timing, estimation and tracking uncertainty. The combined prediction would be
+\[
+\Ohat_k^{\mathrm{routes}}(\tau)=\bigcup_{r\in\mathcal{R}_k(t)}\Ohat_{k,r}(\tau),
+\]
+where $\mathcal{R}_k(t)$ is the set of routes retained using information available at receipt.
+Contact checking would test the ego region against every retained route envelope. Excluding a route would
+require a stated justification and an assessment of missed manoeuvres. This extension requires map geometry,
+vehicle-to-lane association and route selection logic. The reported ``lane map'' sensitivity runs evaluate
+only the heading-error proxy described above. T025's pure-pursuit comparison below studies lane-relative
+tracking uncertainty and leaves intersection route construction as future work.
 
 \subsection{Pedestrians and other free movers}
 People can move in any direction, so the disk is the right shape for them.
