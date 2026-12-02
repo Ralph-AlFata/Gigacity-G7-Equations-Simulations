@@ -2,7 +2,7 @@
 
 **Type:** Task
 **Epic:** E04
-**Status:** todo
+**Status:** done
 **Depends on:** T030
 
 ## Goal
@@ -21,11 +21,11 @@ Keys include clip, track, origin tick, prediction time, model and configuration 
 - Keep numerical tolerance and label-quality sensitivity separate from the primary configured bounds.
 
 ## Acceptance criteria
-- [ ] Analytic straight, braking, accelerating and turning fixtures give known containment outcomes.
-- [ ] A centre inside a region with a protruding corner is reported as a violation.
-- [ ] Missing truth and track disappearance produce censored or unevaluable records.
-- [ ] Future-state changes affect evaluation outcomes without changing the origin prediction.
-- [ ] Saved per-object records reproduce aggregate counts and can drive T032.
+- [x] Analytic straight, braking, accelerating and turning fixtures give known containment outcomes.
+- [x] A centre inside a region with a protruding corner is reported as a violation.
+- [x] Missing truth and track disappearance produce censored or unevaluable records.
+- [x] Future-state changes affect evaluation outcomes without changing the origin prediction.
+- [x] Saved per-object records reproduce aggregate counts and can drive T032.
 
 ## Outcome
-Pending implementation and evidence.
+Implemented `horizon_pipeline/validation/coverage.py` and the streamed `python -m horizon_pipeline.validation.run_coverage` entry point. Records include full-corner containment, rectangular/radial excess, support reasons, initial failures, sampled exit brackets, horizon outcomes, size and gap sensitivities. Origin accounting retains all rows and independent follower/quality flags. The frozen 0.1 s evaluation grid leaves between-sample motion unverified. Nineteen focused occupancy/evaluation tests pass, including analytic motion, a protruding rotated corner, missing truth, changing future labels, and end-to-end aggregate reproduction from saved records. T019 supplies the development-cohort measurements.

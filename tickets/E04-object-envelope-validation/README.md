@@ -26,7 +26,7 @@ Measure whether the labelled future body of each observed vehicle stays inside t
 |---|---|---|---|
 | [T029](T029-validation-protocol.md) | Decision | Object-envelope validation protocol | done |
 | [T030](T030-shared-occupancy-models.md) | Task | Package the shared object occupancy models | done |
-| [T031](T031-body-containment-evaluator.md) | Task | Evaluate future body containment in object envelopes | todo |
+| [T031](T031-body-containment-evaluator.md) | Task | Evaluate future body containment in object envelopes | done |
 | [T032](T032-manoeuvre-and-data-diagnostics.md) | Task | Attribute coverage failures to manoeuvres and data conditions | todo |
 | [T033](T033-object-model-adoption.md) | Decision | Review object-model coverage and applicability | todo |
 
