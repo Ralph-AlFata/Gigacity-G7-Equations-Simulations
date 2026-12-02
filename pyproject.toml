@@ -27,7 +27,10 @@ horizon-reference = "horizon_pipeline.reference.cli:main"
 horizon-run = "horizon_pipeline.horizon.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "matplotlib>=3.9",
+    "pytest>=8",
+]
 
 [tool.setuptools.packages.find]
 include = ["horizon_pipeline*"]

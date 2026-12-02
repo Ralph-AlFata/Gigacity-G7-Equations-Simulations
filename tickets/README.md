@@ -94,7 +94,7 @@ checklist item inside the ticket, not a nested folder.
 | T029 | Decision | Object-envelope validation protocol | E04 | done | T024, T025, T028 |
 | T030 | Task | Package the shared object occupancy models | E04 | done | T029 |
 | T031 | Task | Evaluate future body containment in object envelopes | E04 | done | T030 |
-| T032 | Task | Attribute coverage failures to manoeuvres and data conditions | E04 | todo | T031 |
+| T032 | Task | Attribute coverage failures to manoeuvres and data conditions | E04 | done | T031 |
 | T033 | Decision | Review object-model coverage and applicability | E04 | todo | T019 |
 | E05 | Epic | Contact validation | — | todo | T014, T030 |
 | T034 | Task | Establish contact geometry and interval coverage | E05 | done | T030 |

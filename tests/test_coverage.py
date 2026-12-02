@@ -154,5 +154,15 @@ def test_end_to_end_saved_records_reproduce_summary(tmp_path):
     offsets = pd.read_parquet(output / "example.foreseeable.offsets.parquet")
     assert len(offsets) == 21*65
     assert offsets.truth_status.value_counts()["clip_end"] > 0
+    from horizon_pipeline.validation.audit_coverage import audit
+    assert audit(output)["origin_horizon_comparisons"] == 21 * len(config["horizons_s"])
+    from horizon_pipeline.validation.inspect_coverage import export_case
+    inspection = tmp_path / "inspection"
+    inspection.mkdir()
+    selected = origins.iloc[0]
+    # The exporter compares the models present in the frozen run configuration.
+    item = export_case(output, tmp_path / "scene", selected, inspection)
+    assert (inspection / item["figure"]).stat().st_size > 1000
+    assert (inspection / item["recording"]).stat().st_size > 1000
     with pytest.raises(FileExistsError):
         run(config_path, tmp_path / "scene", output)
