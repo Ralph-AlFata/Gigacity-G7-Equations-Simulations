@@ -8,7 +8,7 @@ previous pipeline, for reference only.
 
 The completed runner, revised horizon experiments, tracker study, report and ego tube are consolidated on main. Start with [the validation roadmap](tickets/VALIDATION_ROADMAP.md) for the next work. Object-envelope coverage and nominal contact validation come first, followed by the Runpod Alpamayo trajectory campaign and controller/serving experiments.
 
-Read [the system report](docs/report/system_report.tex) for the model and its assumptions, [the command guide](docs/GUIDE.md) for existing entry points, and [the tracker](tickets/README.md) for ticket status. Revised box horizons currently run in research scripts. T030 packages shared occupancy models, and T035 plans revised horizon integration. The [first object-envelope validation findings](docs/validation/object_coverage_findings.md) report a development decision to revise the current assumptions before adoption.
+Read [the system report](docs/report/system_report.tex) for the model and its assumptions, [the command guide](docs/GUIDE.md) for existing entry points, and [the tracker](tickets/README.md) for ticket status. Revised box horizons currently run in research scripts. T030 packages shared occupancy models, and T035 plans revised horizon integration. The [first object-envelope validation findings](docs/validation/object_coverage_findings.md) report a development decision to revise the current assumptions before adoption. The [revision experiments](docs/validation/object_revision_research.md) now identify a provisional state-aware candidate with improved development coverage and quantify its planning cost.
 
 ## Setup
 

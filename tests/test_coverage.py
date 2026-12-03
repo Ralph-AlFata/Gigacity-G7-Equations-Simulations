@@ -125,7 +125,9 @@ def test_no_truth_is_unknown_and_known_failure_is_retained():
     assert complete.tolist() == [False, False, True]
 
 
-def test_end_to_end_saved_records_reproduce_summary(tmp_path):
+@pytest.mark.parametrize("model_entry", ["foreseeable", {"name": "ball_trial", "config": {
+    "model": "acceleration_ball", "version": "cartesian-v1", "acceleration_mps2": 5.}}])
+def test_end_to_end_saved_records_reproduce_summary(tmp_path, model_entry):
     root = tmp_path / "scene" / "example" / "offline"
     root.mkdir(parents=True)
     objects = scene_track(count=21)
@@ -136,7 +138,7 @@ def test_end_to_end_saved_records_reproduce_summary(tmp_path):
     (root / "meta.json").write_text(json.dumps(dict(rate_hz=10, clip_id="example",
         ego=dict(footprint=dict(x_min=-1, x_max=3, y_max=1)))))
     config = protocol() | dict(development_clips=["example"], reserved_evaluation_clips=[],
-                              rate_hz=10, origin_stride_ticks=1, models=["foreseeable"],
+                              rate_hz=10, origin_stride_ticks=1, models=[model_entry],
                               bootstrap_seed=1, bootstrap_replicates=10, sensitivity_allowance_m=[.1, .3])
     config_path = tmp_path / "protocol.json"
     config_path.write_text(json.dumps(config))
@@ -144,14 +146,15 @@ def test_end_to_end_saved_records_reproduce_summary(tmp_path):
     summary = run(config_path, tmp_path / "scene", output)
     meta = json.loads((output / "meta.json").read_text())
     assert meta["complete"] and meta["artifacts"]
-    origins = pd.read_parquet(output / "example.foreseeable.origins.parquet")
+    model_name = model_entry if isinstance(model_entry, str) else model_entry["name"]
+    origins = pd.read_parquet(output / f"example.{model_name}.origins.parquet")
     expected = counts(origins, 2)
     actual = next(x for x in summary["results"] if x["horizon_s"] == 2 and x["subset"] == "raw")
     for key, value in expected.items():
         assert actual[key] == value
     assert actual["complete_windows"] == 1
     assert actual["unknown_windows"] == 20
-    offsets = pd.read_parquet(output / "example.foreseeable.offsets.parquet")
+    offsets = pd.read_parquet(output / f"example.{model_name}.offsets.parquet")
     assert len(offsets) == 21*65
     assert offsets.truth_status.value_counts()["clip_end"] > 0
     from horizon_pipeline.validation.audit_coverage import audit

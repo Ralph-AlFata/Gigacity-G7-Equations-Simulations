@@ -38,3 +38,5 @@ Existing E03 tickets are reused as the delivery records for T019. Their updated 
 ## Notes
 
 The first development pass is complete and rejects unrestricted model adoption. The [findings](../../docs/validation/object_coverage_findings.md) include the negative result, exact commands and figures. E04 remains in progress because model revision, confirmed cut-in exposure and independent evaluation remain open in T048–T050. The 20 reserved clips remain unexposed.
+
+T048–T049 now include [ten development revision variants](../../docs/validation/object_revision_research.md), raw-timestamp and velocity-sensitivity audits, and a recorded-plan horizon comparison. The provisional candidate is frozen in `configs/object_coverage_candidate_v1.json`. Full raw-prefix state construction and independent evaluation remain open.

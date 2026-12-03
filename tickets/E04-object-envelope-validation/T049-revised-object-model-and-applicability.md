@@ -16,11 +16,13 @@ Build a versioned revision that addresses the demonstrated state and manoeuvre f
 - Compare development coverage, first exit, region size and the existing horizon experiments. Freeze the revision and parameters before reserved-cohort exposure.
 
 ## Acceptance criteria
-- [ ] The diagnosed counterexamples have explicit outcomes under the revised model.
-- [ ] Original models and historical callers remain reproducible.
+- [x] The diagnosed counterexamples have explicit outcomes under the revised model.
+- [x] Original models and historical callers remain reproducible.
 - [ ] Region selection uses no future labels or retrospective tags.
-- [ ] Numerical approximations and model applicability are documented for E05 contact integration.
+- [x] Numerical approximations and model applicability are documented for E05 contact integration.
 - [ ] A frozen configuration and development evidence support the subsequent evaluation.
 
 ## Outcome
-Pending T048. T019 supports revision of unrestricted heading-line use.
+The shared API now supplies lateral-motion and signed/reverse-motion allowances plus an acceleration-disk comparison. Ten variants were evaluated, including initial-state uncertainty sensitivities. `configs/object_coverage_candidate_v1.json` records the selected provisional state-aware candidate. It has 41 / 42,888 failed complete two-second development windows, median area 481.5 m², and median recorded-plan horizon 0.60 s. Historical model hashes remain unchanged.
+
+The [research findings](../../docs/validation/object_revision_research.md) record scope, sources, diagnostics, raw-velocity comparisons and planning trade-offs. Applicability remains open pending T048's full raw-prefix state semantics. The candidate retains an unvalidated 1 m/s² reverse allowance and a numerical turning approximation. Reserved evaluation remains T050 work.

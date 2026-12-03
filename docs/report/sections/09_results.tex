@@ -75,6 +75,61 @@ The executable protocol is \texttt{configs/object\_coverage\_v1.json}. The full 
 input hashes and compact aggregate evidence are in \nolinkurl{docs/validation/object_coverage_findings.md}.
 The saved-record audit reconstructs 1\,449\,315 origin/horizon outcomes from 13\,457\,925 offset records.
 
+\subsection{Reducing coverage failures with state-aware occupancy}\label{sec:coverage-revision}
+T048--T049 compare ten development variants. The literature motivates propagating initial-state sets and
+retaining both planar velocity components. The implemented alternatives comprise turning rectangles with
+additional lateral and reverse-motion allowances, and a Cartesian acceleration-bounded disk. The research
+sources and exact definitions are recorded in \nolinkurl{docs/validation/object_revision_research.md}.
+
+The state-aware rectangle starts from the foreseeable turning model. It expands the lateral half-width by
+$|\hat v_\perp|t$ and expands the lower longitudinal boundary by
+\[
+ \eps_v t + \tfrac12 a_{\mathrm{rev}}
+ \left[\max\left(0,t-\frac{\max(|\hat v_\parallel|-\eps_v,0)}{10}\right)\right]^2,
+ \qquad a_{\mathrm{rev}}=1\,\mathrm{m/s^2}.
+\]
+These are development allowances whose physical applicability still requires validation. They preserve the
+original turning region. The selected provisional configuration uses $\eps_p=0.3$\,m,
+$\eps_v=1$\,m/s and $\eps_\psi=0.05$\,rad. It uses observable snapshot quantities and permits immediate turning.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+Model & Failures / 42\,888 & Rate & Area at 2\,s & $H_c=0$ \\
+\midrule
+Original foreseeable turning & 432 & 1.007\% & 321.0\,m$^2$ & 4.18\% \\
+Physical turning & 277 & 0.646\% & 546.8\,m$^2$ & 5.17\% \\
+State-aware, original errors & 88 & 0.205\% & 392.2\,m$^2$ & 4.48\% \\
+State-aware, $\eps_v=1$ & 41 & 0.096\% & 481.5\,m$^2$ & 5.07\% \\
+State-aware, $\eps_p=0.5$, $\eps_v=1$ & 29 & 0.068\% & 499.2\,m$^2$ & 15.82\% \\
+\bottomrule
+\end{tabular}
+\caption{Development trade-off. Coverage and median area use the original vehicle cohorts. The final column
+uses 1\,005 recorded plans, the T028 default ego tube, A2 follower exclusion and the existing 0.05\,s contact grid.}
+\end{table}
+
+The provisional candidate reduces complete-window failures by 85.2\% relative to physical turning while
+reducing median area by 11.9\%. Its median recorded-plan horizon is 0.60\,s, compared with 0.55\,s for physical
+turning. However, 96.8\% of its horizons are below 2\,s. The wider position-error variant substantially increases
+initial contacts. Thus the smaller failure count alone does not determine candidate selection.
+
+\paragraph{Estimator sensitivity.}
+All 58\,883 eligible vehicle origins fall between original raw label timestamps. Their scene positions and
+velocities depend on interpolated labels. A velocity-only sensitivity uses a past raw secant spanning at least
+0.1\,s and leaves the scene geometry and visibility selection in place. It has 42\,673 complete two-second
+windows. On identical matched origins, the selected candidate changes from 38 failures with scene velocities
+to 55 with raw velocities, or 0.129\%. The estimate remains label-assisted and uses offline world poses.
+Longer 0.5\,s secants increase failures in the tested variants. They require separate treatment of lag and noise.
+
+\paragraph{Assessment.}
+The selected revision is a stronger development candidate. Its frozen configuration is
+\nolinkurl{configs/object_coverage_candidate_v1.json}. Residual early failures, label reconstruction,
+uncalibrated uncertainty bounds and short planning horizons remain material limitations. Independent
+evaluation on the 20 reserved clips, fully causal state construction and contact validation remain pending.
+The new configurations supplement the historical comparisons. No population-level safety claim follows
+from these correlated development windows.
+
 \subsection{Why the baseline gives $H=0$}
 The baseline gives $H=0$ for 52\% of the plans: 521 of 1\,005, in the T014 runner's run and in the T024 prototype
 alike (\texttt{t026\_report\_numbers.py}, part 1). Five of them are the zero-length plans at each clip's last tick;

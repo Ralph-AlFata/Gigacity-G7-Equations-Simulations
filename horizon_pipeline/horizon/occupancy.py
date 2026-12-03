@@ -267,6 +267,7 @@ def predict_snapshot(objects: pd.DataFrame, config: OccupancyConfig, max_time_s:
     else:
         prediction = Occupancy(objects, parameters, config.yield_stopped, max_time_s=max_time_s)
     if config.model in {"lateral_turn", "state_turn"}:
+        vehicle = prediction.veh
         time = np.arange(prediction.Lm.shape[1])[None, :] * DT
         velocity = objects[["vx", "vy"]].to_numpy(float)
         side_speed = np.abs((velocity * prediction.n_ax).sum(axis=1))[:, None]

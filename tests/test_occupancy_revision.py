@@ -42,6 +42,10 @@ def test_revision_adds_lateral_and_reverse_allowances_without_shrinking():
     np.testing.assert_allclose(revised.Lm[0, -1] - base.Lm[0, -1], -3.)
     assert (revised.Lm <= base.Lm).all()
     assert (revised.Lam >= base.Lam).all()
+    yielding = predict_snapshot(car(vx=0., vy=0.), OccupancyConfig(
+        model="state_turn", version="state-v1", yield_stopped=True), 2.)
+    assert yielding.static.item()
+    assert (yielding.Lm == yielding.Lm[:, :1]).all()
 
 
 def test_raw_velocity_cutoff_and_missing_history():

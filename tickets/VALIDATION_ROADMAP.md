@@ -4,7 +4,7 @@ Updated 2 December 2026.
 
 ## Current evidence
 
-The repository has baseline and revised horizon experiments on five PhysicalAI-AV clips, recorded-path references, an Alpamayo importer, and a simulated closed-loop ego tube. These results establish computed horizon lengths and sensitivity to assumptions. The first object-envelope development evaluation is complete and rejects unrestricted model adoption. Its [findings](../docs/validation/object_coverage_findings.md) motivate T048–T050. Contact-before-H evaluation remains an immediate research priority.
+The repository has baseline and revised horizon experiments on five PhysicalAI-AV clips, recorded-path references, an Alpamayo importer, and a simulated closed-loop ego tube. These results establish computed horizon lengths and sensitivity to assumptions. The first object-envelope development evaluation is complete and rejects unrestricted model adoption. Its [findings](../docs/validation/object_coverage_findings.md) motivate T048–T050. The [revision experiments](../docs/validation/object_revision_research.md) reduce complete two-second failures to 0.096% on development data and 0.129% in a past-raw-velocity sensitivity. Fully causal state semantics and independent evaluation remain open. Contact-before-H evaluation remains an immediate research priority.
 
 The heading-line vehicle model uses an RSS-inspired lateral response. The turning envelope is implemented through the physical comparison. A lane-map sensitivity run sets heading error to zero along the observed direction. Candidate intersection routes require future model work.
 

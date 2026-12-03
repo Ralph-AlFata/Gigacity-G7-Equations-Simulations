@@ -7,7 +7,7 @@ and simplest equations, then build up complexity to increase accuracy and reduce
 
 Start with [the validation roadmap](VALIDATION_ROADMAP.md). Object-envelope coverage (E04) and nominal contact validation (E05) are the immediate milestones. E06 specifies the later Runpod Alpamayo experiment, followed by controller and serving readiness in E07.
 
-The 2 December 2026 consolidation delivers the existing runner, research scripts, report and ego tube. A completed research ticket records its implementation or investigation. The first E04 development run is complete. Its decision requires revision before model adoption, with state uncertainty, a frozen revision and further evaluation tracked in T048–T050. Contact and system validity remain open.
+The 2 December 2026 consolidation delivers the existing runner, research scripts, report and ego tube. A completed research ticket records its implementation or investigation. The first E04 development run is complete. Its decision requires revision before model adoption, with state uncertainty, a frozen revision and further evaluation tracked in T048–T050. The T048–T049 development revision now has 0.096% complete two-second failures and a 0.60 s median recorded-plan horizon. Full raw-prefix state semantics, independent evaluation, contact and system validity remain open.
 
 ## Structure
 

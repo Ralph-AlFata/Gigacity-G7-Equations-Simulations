@@ -21,8 +21,10 @@ T019 found 277 failed complete two-second windows across 81 tracks even with the
 ## Acceptance criteria
 - [ ] Every major early-failure class has a reproducible case and an assessment of competing causes.
 - [ ] Proposed state estimation remains causal at the chosen raw-sighting cutoff.
-- [ ] Slow/reversing vehicles have explicit direction and uncertainty semantics.
-- [ ] Parameter choices and their evidence are recorded without treating label self-comparison as independent perception validation.
+- [x] Slow/reversing vehicles have explicit direction and uncertainty semantics.
+- [x] Parameter choices and their evidence are recorded without treating label self-comparison as independent perception validation.
 
 ## Outcome
-Pending. The reserved evaluation cohort remains unexposed.
+Development timestamp and velocity audits are complete. All 58,883 eligible vehicle origins use interpolated scene states. Past-only raw secants and paired coverage comparisons are implemented and tested. The 0.1-second sensitivity preserves a 0.129% selected-candidate failure rate. Longer secants worsen the tested rates. Residual failure cases and competing explanations are recorded in [the research findings](../../docs/validation/object_revision_research.md).
+
+Remaining work includes raw-label truth evaluation, full raw-prefix position/orientation/dimension construction and an independently justified state-error model. Current raw-velocity results retain scene geometry and offline poses. The reserved cohort remains unexposed.
