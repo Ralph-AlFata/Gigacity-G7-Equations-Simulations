@@ -1,0 +1,127 @@
+%======================================================================
+\section{A geometry toolbox}\label{sec:geometry}
+Everything later reduces to a few planar facts. They are collected here so that the later sections can use them
+without interruption.
+
+\subsection{Headings and the chord identity}
+Write $h(\theta)=(\cos\theta,\sin\theta)$ for the unit vector with heading $\theta$, and $R(\theta)$ for the
+rotation by $\theta$ (Eq.~\eqref{eq:frame}).
+
+\begin{lemma}[Chord identity]\label{lem:chord}
+$\|h(a)-h(b)\|=2\,|\sin\frac{a-b}{2}|$. Consequently, rotating a vector $r$ by an angle $\phi$ moves its tip by
+$\|(R(\phi)-I)\,r\|=2\,|\sin\frac{\phi}{2}|\,\|r\|$.
+\end{lemma}
+\begin{proof}
+$\|h(a)-h(b)\|^2=(\cos a-\cos b)^2+(\sin a-\sin b)^2=2-2\cos(a-b)=4\sin^2\frac{a-b}{2}$. A vector $r=\|r\|h(\beta)$
+rotated by $\phi$ is $\|r\|h(\beta+\phi)$, so $\|R(\phi)r-r\|=\|r\|\,\|h(\beta+\phi)-h(\beta)\|$.
+\end{proof}
+For small angles $2\sin(\phi/2)\approx\phi$ (for $\phi=0.05$\,rad the factor is 0.0500): an angle error times a lever
+arm is a position error.
+
+\subsection{Sets}
+\begin{itemize}[leftmargin=*]
+  \item $\Disk(c,r)$ is the closed disk with centre $c$ and radius $r$; $\Disk_r=\Disk(0,r)$.
+  \item $\Rect(c,\psi,a,b)$ is the rectangle with centre $c$, heading $\psi$ (its long axis), half-length $a$ and
+    half-width $b$.
+  \item $A\oplus B=\{x+y:\ x\in A,\ y\in B\}$ is the \emph{Minkowski sum}. $A\oplus\Disk_r$ is $A$ ``inflated'' by
+    $r$: every point within distance $r$ of $A$.
+  \item $\dist(A,B)=\min_{x\in A,\,y\in B}\|x-y\|$ is the distance between two compact sets (0 if they touch).
+\end{itemize}
+
+\begin{lemma}[Inflated sets]\label{lem:inflate}
+For compact $A,B\subset\R^2$ and $a,b\ge0$: $(A\oplus\Disk_a)\cap(B\oplus\Disk_b)=\emptyset$ if and only if
+$\dist(A,B)>a+b$.
+\end{lemma}
+
+\begin{proof}
+If the sets share a point $x+u=y+v$ ($x\in A$, $y\in B$, $\|u\|\le a$, $\|v\|\le b$), then $\|x-y\|=\|v-u\|\le a+b$,
+so $\dist(A,B)\le a+b$. Conversely, if $\dist(A,B)\le a+b$, take $x\in A$, $y\in B$ attaining it (the sets are
+compact), set $d=y-x$, $u=\frac{a}{a+b}d$ and $v=-\frac{b}{a+b}d$; then $\|u\|\le a$, $\|v\|\le b$ and $x+u=y+v$.
+\end{proof}
+
+So inflating both sets is the same as asking for a margin between the originals: margins add. This is why every
+uncertainty in this report ends up as a number of metres added to a gap.
+
+\paragraph{Inflating a rectangle.} $\Rect(c,\psi,a,b)\oplus\Disk_\rho$ is a rectangle with rounded corners; it is
+contained in $\Rect(c,\psi,a+\rho,b+\rho)$, which adds only the four corner squares, an area of $(4-\pi)\rho^2$.
+For $\rho=0.389$\,m that is 0.13\,m$^2$. We use the larger rectangle, so every test is between two rectangles (or a
+rectangle and a disk).
+
+\subsection{Do two rectangles touch?}
+\paragraph{Separating axes.} Two convex polygons are disjoint if and only if some direction separates their
+projections, and for two rectangles it is enough to try their four edge normals. Project onto a unit vector $e$: a
+rectangle with axes $u,n$, half-dimensions $A,B$ and centre $C$ projects to an interval of centre $C\cdot e$ and
+half-width $A|u\cdot e|+B|n\cdot e|$. Two rectangles are separated along $e$ when
+\begin{equation}\label{eq:sat}
+|(C_1-C_2)\cdot e|\ >\ A_1|u_1\cdot e|+B_1|n_1\cdot e|\ +\ A_2|u_2\cdot e|+B_2|n_2\cdot e| .
+\end{equation}
+They are disjoint if this holds for at least one of $e\in\{u_1,n_1,u_2,n_2\}$.
+
+\paragraph{A rectangle and a disk.} Express the disk's centre in the rectangle's frame, $(x,y)$. The rectangle
+$[-a,a]\times[-b,b]$ and $\Disk(\cdot,r)$ touch if and only if
+$\max(|x|-a,0)^2+\max(|y|-b,0)^2\le r^2$.
+
+Both tests are a handful of arithmetic operations per pair, so they can be run for every object at every time step.
+
+For example, the ego (centre $(1.312,0)$, half-dimensions $2.344\times0.9995$) and a $3.89\times1.77$\,m car abreast in
+the next lane (centre $(1.312,3.5)$, half-dimensions $1.945\times0.885$), both heading along $+x$, are separated along
+the $y$ axis by $3.5-(0.9995+0.885)=1.6155$\,m.
+
+\subsection{A rectangle that may rotate}
+If we know a box's heading only to within $\pm\bar\phi$, we need one rectangle with the nominal axes that contains
+the box at every heading in that range.
+
+\begin{lemma}[Rotation envelope]\label{lem:rot}
+Let a rectangle of half-dimensions $\ell\ge w$ rotate about its centre by any $|\phi|\le\bar\phi\le\pi/2$. All
+the rotated rectangles lie in the rectangle with the original axes and half-dimensions
+\[
+\ell'(\bar\phi)=\begin{cases}\ell\cos\bar\phi+w\sin\bar\phi & \bar\phi<\arctan(w/\ell)\\ \sqrt{\ell^2+w^2} & \text{otherwise}\end{cases},
+\qquad
+w'(\bar\phi)=\begin{cases}w\cos\bar\phi+\ell\sin\bar\phi & \bar\phi<\arctan(\ell/w)\\ \sqrt{\ell^2+w^2} & \text{otherwise.}\end{cases}
+\]
+\end{lemma}
+
+\begin{proof}
+For $|\phi|\le\pi/2$ the rotated rectangle extends $h_u=\ell\cos|\phi|+w\sin|\phi|$ along the original long axis.
+With $\gamma=\arctan(w/\ell)$ this is $\sqrt{\ell^2+w^2}\cos(|\phi|-\gamma)$, increasing up to $|\phi|=\gamma$ and
+decreasing after, so its maximum over $|\phi|\le\bar\phi$ is the value at $\bar\phi$ if $\bar\phi<\gamma$ and
+$\sqrt{\ell^2+w^2}$ otherwise. Across, $h_n=w\cos|\phi|+\ell\sin|\phi|=\sqrt{\ell^2+w^2}\sin(|\phi|+\gamma)$, increasing up
+to $|\phi|=\pi/2-\gamma=\arctan(\ell/w)$. A set whose projections on both axes are bounded lies in the corresponding
+rectangle.
+\end{proof}
+For a $3.89\times1.77$\,m car ($\ell=1.945$, $w=0.885$) and $\bar\phi=0.05$\,rad: $w'=0.885\cos0.05+1.945\sin0.05=0.981$\,m,
+almost 10\,cm wider than the car's true half-width.
+
+\subsection{The support of a rotating rectangle}\label{sec:directional}
+The ego vehicle's heading is known only to within $\pm\bar e_\theta$ (Section~\ref{sec:ego}). The simplest way to
+cover this is to pad the footprint by the chord of Lemma~\ref{lem:chord} in every direction. For a long vehicle that
+is wasteful: a small rotation moves the nose mostly sideways, yet the padding is also added forwards and backwards.
+The separating-axis test only ever needs the extent of a set along a direction, its \emph{support}, and for a
+rotating rectangle the support can be computed exactly.
+
+\begin{lemma}[Directional support of a rotating footprint]\label{lem:dirsupport}
+Let a rectangle with vertices $f_1,\dots,f_4$ (in its own frame) rotate by any $|\phi|\le\bar\theta\le\pi$, and let
+$d$ be a direction. For a vertex $f=(x,y)$ write $A=d_xx+d_yy$ and $B=-d_xy+d_yx$. Then
+\[
+\max_{|\phi|\le\bar\theta,\ j}\ d\cdot R(\phi)f_j=\max_j\begin{cases}\sqrt{A_j^2+B_j^2} & \text{if }|\operatorname{atan2}(B_j,A_j)|\le\bar\theta,\\
+A_j\cos\bar\theta+|B_j|\sin\bar\theta & \text{otherwise.}\end{cases}
+\]
+\end{lemma}
+\begin{proof}
+$d\cdot R(\phi)f=A\cos\phi+B\sin\phi=\sqrt{A^2+B^2}\cos(\phi-\phi^\ast)$ with $\phi^\ast=\operatorname{atan2}(B,A)$. On the
+interval $|\phi|\le\bar\theta$ the only interior critical points are the maximum $\phi^\ast$ and the minimum
+$\phi^\ast+\pi$. If $\phi^\ast$ lies in the interval, the maximum is $\sqrt{A^2+B^2}$; otherwise it is at an endpoint,
+where the larger of $A\cos\bar\theta\pm B\sin\bar\theta$ is $A\cos\bar\theta+|B|\sin\bar\theta$. The rotated rectangle is the
+convex hull of its rotated vertices, so its support is the largest vertex value, and the union over $\phi$ takes the
+maximum over $\phi$ as well.
+\end{proof}
+
+\paragraph{How it is used.} The ego region at a time step is the footprint at the planned pose, rotated by up to
+$\bar e_\theta$ and shifted by at most $\rho_{\mathrm{lon}}$ along and $\bar e$ across the plan's heading
+(Section~\ref{sec:ego}). Its support along $d$ is the planned position's projection, plus the rotating-footprint support of
+Lemma~\ref{lem:dirsupport}, plus $\rho_{\mathrm{lon}}|d_\parallel|+\bar e\,|d_\perp|$. Two convex sets are disjoint when their
+projections onto some direction do not overlap. The implementation tests the edge directions of both the ego and
+the object rectangle and requires a positive gap of $10^{-9}$\,m before declaring separation. Testing only these
+directions can leave a false overlap for the union of rotated rectangles, which is not itself a rectangle, but it can
+never discard a true overlap. The test is exact at the sampled instant; Section~\ref{sec:computation} explains how
+the time between samples is covered.

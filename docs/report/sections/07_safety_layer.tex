@@ -1,0 +1,55 @@
+%======================================================================
+\section{The on-board safety layer}\label{sec:safety-layer}
+
+\subsection{Its role}
+The safety layer is a fast system that runs on the vehicle, independently of the server. We expect it to monitor
+the surroundings continuously, detect hazards that the current plan does not account for, and apply any emergency
+manoeuvre needed between two inference runs, for example braking for an object that appears suddenly. It also
+takes over if a plan expires before the next one arrives. Whenever it engages, the vehicle immediately sends a new
+request to the server for replanning. We assume that this layer exists and do not design it; this section explains
+why the deadline relies on it and what that asks of it.
+
+\subsection{Contact, not reaction}
+$\Hc$ is the first instant at which a contact \emph{becomes possible}. Suppose the next plan arrives exactly then.
+The ego's region already touches an object's region, whatever the new plan says, because a vehicle cannot leave its
+position instantly: from 10\,m/s, braking at 4\,m/s$^2$, it needs 2.5\,s and 12.5\,m to stop. A deadline that leaves time
+to react has to be earlier than $\Hc$. Such a deadline can be defined precisely.
+
+\begin{definition}[Fallback and reaction horizon]
+The fallback $F_s$ follows the plan until a switch time $s$, then brakes along the plan's path at $b_e=4$\,m/s$^2$
+(the level a minimum-risk manoeuvre aims for in UN R157~\cite{unr157}) until it stops. The \emph{reaction horizon}
+$\Hr\le\Hc$ is the latest $s$ such that every fallback $F_{s'}$, $s'\le s$, stays clear of every predicted region
+until it stops.
+\end{definition}
+In words: the longest the plan can be followed and still leave a clean stop available. For car following
+(Proposition~\ref{prop:follow}) with $b_e\le b_{\max}$, the lead starts no faster and brakes at least as hard and earlier,
+so the gap shrinks until the ego stops, at $v_es+v_e^2/(2b_e)$ ahead. Requiring that point to stay short of the lead's
+stopped rear gives
+\begin{equation}\label{eq:hr-follow}
+\Hr=\frac{1}{v_e}\Big[g-m+\frac{(v_f^-)^2}{2b_{\max}}-\frac{v_e^2}{2b_e}\Big]_+ ,
+\end{equation}
+which is $(4-0.689+0.6125-2)/4=0.481$\,s for the car-following example of Section~\ref{sec:horizon}, against
+$\Hc=0.981$\,s.
+
+\paragraph{On our data.} We measured $\Hr$ once, with the heading-line object model and an earlier, disk-based
+version of the solver (\texttt{t026\_report\_numbers.py}, part 3). $\Hr$ was 0 for 64\% of the 1\,005 plans, against 6\% for
+$\Hc$ in the same run. The stop it asks for is long (2.5\,s from 10\,m/s, 5.5\,s from 22\,m/s), and over
+that window the predicted regions of nearby road users grow wider than the gaps real traffic keeps. The objects that
+make $\Hr=0$ are mostly vehicles in the next lane in the same direction (48\% of these plans), stopped vehicles (19\%),
+lead vehicles (12\%), oncoming vehicles (11\%) and pedestrians or riders (9\%). Even a perfect ego only moves the share
+from 64\% to 56\%; doubling the fallback braking to 8\,m/s$^2$ moves it to 32\%. A deadline built on $\Hr$ would therefore make most requests infeasible before any scheduling.
+
+\subsection{The design}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{The deadline uses $\Hc$.} The time to react is the safety layer's responsibility, not the deadline's.
+  \item \textbf{The safety layer carries the remaining margin.} Because the deadline includes no braking reserve, the
+    layer must detect a hazard and complete an emergency stop or evasive manoeuvre on its own, without waiting for
+    the server. If no plan has arrived by $t+\Hc$, a contact becomes possible, so the layer must already be acting by
+    then. The $\Hr$ analysis above estimates what that asks: how early a braking fallback would have to begin, and
+    which road users make it hard.
+  \item \textbf{Replanning on intervention.} When the layer engages, the vehicle sends an immediate request, so the
+    server can supply a plan that starts from the new situation.
+  \item \textbf{Switch latency.} The vehicle needs some time $\Delta_{\mathrm{sw}}$ to put a received plan into execution
+    (0.1\,s assumed). It can either be subtracted from the deadline, $t+\Hc-\Delta_{\mathrm{sw}}$, or absorbed by the safety
+    layer; this choice is left open.
+\end{itemize}

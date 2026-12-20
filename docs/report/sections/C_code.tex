@@ -1,0 +1,47 @@
+%======================================================================
+\section{Where things live in the code}\label{app:code}
+\begin{center}
+\small
+\begin{tabular}{p{6.2cm}p{8.8cm}}
+\toprule
+Path & What it does \\
+\midrule
+\multicolumn{2}{l}{\emph{Package \texttt{horizon\_pipeline}}} \\
+\texttt{raw/catalog.py}, \texttt{catalog\_cli.py} & browse the dataset's index; command \texttt{horizon-catalog} \\
+\texttt{raw/fetch.py}, \texttt{cli.py}, \texttt{registry.py}, \texttt{source.py}, \texttt{store.py} & download clip features at a pinned revision, with checksums; command \texttt{horizon-fetch} \\
+\texttt{scene/build.py} & the scene: 10\,Hz grid, ego poses, objects, world frame, causal velocities (Section~\ref{sec:data}) \\
+\texttt{scene/lidar.py} & lidar visibility of each object (\texttt{in\_scene}) \\
+\texttt{scene/frames.py}, \texttt{checks.py} & frame transforms; consistency checks \\
+\texttt{scene/view.py}, \texttt{camera.py}, \texttt{cli.py} & Rerun viewer with camera videos; command \texttt{horizon-scene} \\
+\texttt{reference/format.py}, \texttt{recorded.py}, \texttt{alpamayo.py}, \texttt{cli.py} & plan table format; recorded stand-in plans; Alpamayo import; command \texttt{horizon-reference} \\
+\texttt{horizon/tube.py} & the ego's tracking tube (Theorem~\ref{thm:tube}) \\
+\texttt{horizon/occupancy.py} & the object models and follower test (Section~\ref{sec:objects}) \\
+\texttt{directional.py} & the rotating-rectangle separation test (Lemma~\ref{lem:dirsupport}) \\
+\texttt{horizon/config.py}, \texttt{solver.py}, \texttt{run.py}, \texttt{cli.py} & runner configuration, the baseline disk solver, one horizon per plan with provenance; command \texttt{horizon-run} \\
+\texttt{pipeline.py} & end-to-end runner; command \texttt{horizon-pipeline} \\
+\texttt{validation/coverage.py}, \texttt{run\_coverage.py} & object-region coverage (Section~\ref{sec:evaluation}) \\
+\texttt{validation/inspect\_coverage.py}, \texttt{audit\_coverage.py}, \texttt{snapshot\_audit.py} & case inspection and re-audit of saved coverage runs \\
+\midrule
+\multicolumn{2}{l}{\emph{Experiment scripts (\texttt{scripts/})}} \\
+\texttt{compare\_directional\_horizons.py} & $\Hc$ of the final design on all plans (Table~\ref{tab:hc}) \\
+\texttt{sweep\_horizon\_subsystems.py}, \texttt{plot\_subsystem\_sweep.py} & the subsystem sweep and its figure (Table~\ref{tab:sweep}) \\
+\texttt{t049\_revision\_horizons.py}, \texttt{t049\_compare\_results.py} & $\Hc$ and coverage for each object model (Table~\ref{tab:coverage}) \\
+\texttt{t028\_ego\_tube.py} & tube gains, validation against the nonlinear bicycle, controller comparison (Table~\ref{tab:tube-hc}) \\
+\texttt{t024\_worked\_examples.py} & the worked examples of Section~\ref{sec:horizon} \\
+\texttt{t026\_report\_numbers.py} & numbers from one-off analyses of saved results (e.g.\ $\Hr$) \\
+\midrule
+\multicolumn{2}{l}{\emph{Configuration, data and results}} \\
+\texttt{configs/horizon.yaml} & configuration of the packaged runner \\
+\texttt{configs/object\_coverage\_candidate\_v1.json} & the frozen coverage protocol of the adopted model, with the reserved clips \\
+\texttt{data/scene/<clip>/offline/} & \texttt{meta.json}, \texttt{ego.parquet}, \texttt{objects.parquet} \\
+\texttt{data/reference/<clip>/\allowbreak offline/recorded/} & \texttt{reference.parquet}: the stand-in plans \\
+\texttt{results/directional-final-v1}, \texttt{subsystem-sweep-v1}, \texttt{t049-*}, \texttt{t028-tube} & outputs of the runs quoted in this report \\
+\midrule
+\multicolumn{2}{l}{\emph{Other}} \\
+\texttt{README.md}, \texttt{docs/GUIDE.md} & setup, running the pipeline, command reference \\
+\texttt{verification/} & Lean 4 proofs of parts of this report's mathematics \\
+\texttt{tests/} & 245 tests (\texttt{uv run python -m pytest}) \\
+\texttt{tickets/} & the history of decisions and experiments, with their evidence \\
+\bottomrule
+\end{tabular}
+\end{center}

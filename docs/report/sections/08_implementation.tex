@@ -1,0 +1,68 @@
+%======================================================================
+\section{Implementation}\label{sec:implementation}
+The code is a Python package, \texttt{horizon\_pipeline}, with one command per stage and an end-to-end runner.
+Every stage writes to a new directory, records hashes of its inputs and code, and refuses to overwrite an earlier
+run, so every number in this report can be traced to a saved run. The commands are listed in the repository's
+\texttt{README.md}; Appendix~\ref{app:code} maps the equations to the files.
+
+\subsection{Stages}
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Raw data} (\texttt{raw/}, commands \texttt{horizon-catalog} and \texttt{horizon-fetch}). Lists the clips
+    of the PhysicalAI-AV dataset that have every feature we need, and downloads the selected ones, at a pinned
+    dataset revision, into \texttt{data/raw/}.
+  \item \textbf{Scene} (\texttt{scene/}, command \texttt{horizon-scene build}). Turns one clip into a single world
+    frame: the ego's poses (offline or online, Section~\ref{sec:data}), the labelled objects with their causal velocity
+    estimates~\eqref{eq:backdiff}, and a lidar-based flag that marks which objects are visible at each tick.
+    \texttt{horizon-scene view} replays the scene in Rerun next to the camera videos, with the boxes projected onto
+    the images, which is how frames and labels were checked by eye.
+  \item \textbf{Reference} (\texttt{reference/}, command \texttt{horizon-reference}). Produces the plans. The
+    \texttt{recorded} source takes, at every tick, the path the car actually drove next (the stand-in used for all
+    results); the \texttt{alpamayo} source imports trajectories saved from the model.
+  \item \textbf{Horizon} (\texttt{horizon/}, command \texttt{horizon-run}). Computes one $H$ per plan, from the
+    scene at the plan's tick only (Section~\ref{sec:computation}).
+  \item \textbf{Evaluation} (\texttt{validation/}). The coverage protocol of Section~\ref{sec:evaluation}: predicts
+    every object's region from one snapshot and checks it against the object's labelled future.
+\end{enumerate}
+The command \texttt{horizon-pipeline} chains stages 2--4 for a list of clips and writes \texttt{manifest.json}
+(configuration, code version, input and output hashes, status of each clip), \texttt{summary.csv}, and the scene,
+reference and horizon folders.
+
+\subsection{The horizon modules}
+\begin{itemize}[leftmargin=*]
+  \item \texttt{horizon/tube.py}: the ego's closed-loop tracking tube (Theorem~\ref{thm:tube}): the linearised
+    kinematic bicycle under pure pursuit with steering delay and lag, the zonotope propagation of localisation and
+    actuation errors, and the lateral and heading bounds per plan step.
+  \item \texttt{horizon/occupancy.py}: the object models of Section~\ref{sec:objects} (heading-line, turning,
+    state-aware turning, pedestrians, static), the follower test of Proposition~\ref{prop:follow}, and the predicted
+    rectangle or disk of each object at each $\tau$.
+  \item \texttt{directional.py}: the exact separation test between the ego's rotating rectangle and a predicted
+    region (Lemma~\ref{lem:dirsupport}).
+  \item \texttt{horizon/solver.py} and \texttt{horizon/run.py}: the runner that reads a scene and a reference and
+    writes one row per plan (\texttt{horizons.parquet}) with $H$, $T_{\mathrm{cap}}$, the limiting object and counts.
+\end{itemize}
+
+\paragraph{What the packaged runner computes.} \texttt{horizon-run} and \texttt{horizon-pipeline} still use the
+first, disk-based solver (\texttt{method: baseline} in \texttt{configs/horizon.yaml}); it is kept as a tested reference.
+The final design, with the tracking tube, the state-aware object model and the directional test, is assembled
+from the modules above by the experiment scripts that produced the results of Section~\ref{sec:results}:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \texttt{scripts/compare\_directional\_horizons.py}: $\Hc$ of the final design on all plans;
+  \item \texttt{scripts/sweep\_horizon\_subsystems.py}: the paired sweep of Section~\ref{sec:res-limits};
+  \item \texttt{scripts/t028\_ego\_tube.py}: the tube's derivation checks and the controller comparison;
+  \item \texttt{scripts/t049\_revision\_horizons.py}: $\Hc$ for each object model.
+\end{itemize}
+Registering the final design as a method of the runner is a short, mechanical step that remains to be done
+(Section~\ref{sec:limitations}).
+
+\subsection{Discipline}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Causality.} The solver for the plan of tick $t$ receives only the rows of tick $t$; velocities are
+    backward differences. Only the evaluation, which plays the role of the environment, reads the future.
+  \item \textbf{Provenance.} Each run stores its configuration, the hashes of its inputs and of every source file,
+    and a flag that is set only when the run completes.
+  \item \textbf{Tests.} 245 tests (\texttt{uv run python -m pytest}) cover frames and transforms, the causal velocity,
+    the solver against analytic crossings and a hand-checked example, the tube bound against simulated
+    trajectories (and that it is attained), the directional support against densely sampled rotations, the object
+    regions, the coverage evaluator and the end-to-end runner. The tube is also checked against the nonlinear
+    bicycle on every plan by \texttt{t028\_ego\_tube.py} (Section~\ref{sec:tube}).
+\end{itemize}

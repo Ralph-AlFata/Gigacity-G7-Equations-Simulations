@@ -1,0 +1,87 @@
+% The clearance horizon H: derivation, implementation and evaluation (detailed final report).
+% Build:  cd docs/report && latexmk -pdf system_report.tex
+% Every number is printed by a script or evaluator of this repository; the script is named where the number is
+% used (Appendix C lists them). Keep this source ASCII: pdflatex is used.
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,decorations.pathreplacing}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{theorem}[lemma]{Theorem}
+\theoremstyle{definition}
+\newtheorem{definition}[lemma]{Definition}
+\newtheorem{assumption}[lemma]{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}[lemma]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Disk}{\mathcal{D}}
+\newcommand{\Occ}{\mathcal{O}}
+\newcommand{\Ohat}{\widehat{\mathcal{O}}}
+\newcommand{\Ego}{\mathcal{E}}
+\newcommand{\Hc}{H_{\mathrm{c}}}
+\newcommand{\Hr}{H_{\mathrm{r}}}
+\newcommand{\Tcap}{T_{\mathrm{cap}}}
+\newcommand{\pref}{p_{\mathrm{ref}}}
+\newcommand{\psiref}{\psi_{\mathrm{ref}}}
+\newcommand{\vref}{v_{\mathrm{ref}}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Kset}{\mathcal{K}}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\Rect}{Rect}
+\let\UnderscoreOrig\_
+\renewcommand{\_}{\UnderscoreOrig\allowbreak}
+\emergencystretch=3em
+
+\title{The clearance horizon $H$\\[4pt]\large Derivation, implementation and evaluation of a safe deadline\\ for
+centrally served driving plans}
+\author{Ralph Al Fata\\[2pt]\small CS 5999, Cornell University}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+Several vehicles share one inference server that runs NVIDIA's Alpamayo~1.5, a driving model that turns camera
+images and the vehicle's recent motion into a 6.4\,s plan. One inference takes 0.72--2\,s, so plans arrive far less
+often than the 10\,Hz at which a vehicle acts, and the server must decide which vehicle to serve next. We give each
+vehicle a number that states how long its current plan remains safe to follow: the \emph{clearance horizon} $H$.
+The vehicle computes $H$ when a plan arrives and sends it with its next request, and the server uses $t+H$ as that
+request's deadline. This report derives $H$ from first principles and documents how it is computed and evaluated.
+The ego vehicle is modelled as a kinematic bicycle tracking the plan in closed loop, which yields a bounded
+tracking tube. Each other vehicle is bounded by a state-aware turning region, and pedestrians by disks. $H$ is the
+first time at which the two kinds of region can touch. On five development clips (1\,005 plans), the adopted
+object model contains the labelled future body of other vehicles in 99.9\% of complete two-second windows, and the
+resulting median horizon is 0.60\,s, shorter than the best measured inference latency. The report closes with the
+diagnosis of what limits $H$, the limitations of the evaluation, and the closed-loop validation that should
+follow.
+\end{abstract}
+\tableofcontents
+
+\input{sections/01_introduction}
+\input{sections/02_data}
+\input{sections/03_geometry}
+\input{sections/04_ego}
+\input{sections/05_objects}
+\input{sections/06_horizon}
+\input{sections/07_safety_layer}
+\input{sections/08_implementation}
+\input{sections/09_evaluation}
+\input{sections/10_results}
+\input{sections/11_limitations}
+\appendix
+\input{sections/A_notation}
+\input{sections/B_parameters}
+\input{sections/C_code}
+\input{sections/Z_references}
+\end{document}

@@ -1,18 +1,9 @@
 # Pipeline guide
 
-How to run the pipeline and what each part produces.
-The README has the command reference. This guide explains how the pieces fit together.
-
-**Status (2026-12-02):** Raw data, scenes, reference import, the baseline horizon runner,
-and ego-tube experiments are implemented. Object-envelope development selected a
-provisional state-aware candidate. Revised horizon integration, contact validation,
-and Runpod generation remain open; see [the roadmap](../tickets/VALIDATION_ROADMAP.md).
-
-For a local end-to-end baseline run, use
-`.venv/bin/python -m horizon_pipeline.pipeline --clips-file clips_selected_train.txt --out results/local-e2e`.
-It rebuilds from fetched raw inputs with lidar and writes isolated scenes, references,
-horizon tables, a summary and a completion/failure manifest. See the
-[README](../README.md#local-end-to-end-run) for existing-scene and model-import options.
+Detailed reference for every command, the scene format and the viewer.
+Start with the [README](../README.md) for setup, the end-to-end run, how to reproduce the report's
+results and how the pipeline is built; the design and results are in the
+[detailed report](report/system_report.pdf).
 
 ---
 
@@ -47,7 +38,7 @@ ego car is and which objects are around it and actually visible. So far the pipe
      reference.parquet  one row per (plan tick, sample, step): the planned rear-axle path
           │
           ▼
- horizon-run → baseline horizons; contact replay remains pending
+ horizon-run → baseline horizons (the final design runs from scripts/, see the README)
 ```
 
 ---
