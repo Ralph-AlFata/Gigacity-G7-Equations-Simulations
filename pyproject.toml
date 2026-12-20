@@ -25,9 +25,13 @@ horizon-catalog = "horizon_pipeline.raw.catalog_cli:main"
 horizon-scene = "horizon_pipeline.scene.cli:main"
 horizon-reference = "horizon_pipeline.reference.cli:main"
 horizon-run = "horizon_pipeline.horizon.cli:main"
+horizon-pipeline = "horizon_pipeline.pipeline:main"
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "matplotlib>=3.9",
+    "pytest>=8",
+]
 
 [tool.setuptools.packages.find]
 include = ["horizon_pipeline*"]

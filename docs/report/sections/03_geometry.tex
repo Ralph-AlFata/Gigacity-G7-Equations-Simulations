@@ -92,45 +92,36 @@ rectangle.
 For a $3.89\times1.77$\,m car ($\ell=1.945$, $w=0.885$) and $\bar\phi=0.05$\,rad: $w'=0.885\cos0.05+1.945\sin0.05=0.981$\,m,
 almost 10\,cm wider than the car's true half-width.
 
-\subsection{Disk or box?}\label{sec:disk-or-box}
-The baseline represents the ego and each object by a disk. A disk around the ego's rear axle must reach the
-farthest point of the footprint. The norm is convex, so on a rectangle its maximum is at a corner:
-\begin{equation}\label{eq:RF}
-R_F=\max_{r\in F_e}\|r\|=\sqrt{3.656^2+0.9995^2}=3.790\ \text{m}
-\end{equation}
-(the rear corners are only 1.437\,m away). The disk's area is 45.1\,m$^2$, 4.8 times the footprint's 9.4\,m$^2$;
-sideways it reaches 3.79\,m, where the car reaches 1.00\,m.
+\subsection{The support of a rotating rectangle}\label{sec:directional}
+The ego vehicle's heading is known only to within $\pm\bar e_\theta$ (Section~\ref{sec:ego}). The simplest way to
+cover this is to pad the footprint by the chord of Lemma~\ref{lem:chord} in every direction. For a long vehicle that
+is wasteful: a small rotation moves the nose mostly sideways, yet the padding is also added forwards and backwards.
+The separating-axis test only ever needs the extent of a set along a direction, its \emph{support}, and for a
+rotating rectangle the support can be computed exactly.
 
-Figure~\ref{fig:disks} shows what this does to a car in the next lane: the boxes are 1.6\,m apart, the disks
-overlap by metres.
+\begin{lemma}[Directional support of a rotating footprint]\label{lem:dirsupport}
+Let a rectangle with vertices $f_1,\dots,f_4$ (in its own frame) rotate by any $|\phi|\le\bar\theta\le\pi$, and let
+$d$ be a direction. For a vertex $f=(x,y)$ write $A=d_xx+d_yy$ and $B=-d_xy+d_yx$. Then
+\[
+\max_{|\phi|\le\bar\theta,\ j}\ d\cdot R(\phi)f_j=\max_j\begin{cases}\sqrt{A_j^2+B_j^2} & \text{if }|\operatorname{atan2}(B_j,A_j)|\le\bar\theta,\\
+A_j\cos\bar\theta+|B_j|\sin\bar\theta & \text{otherwise.}\end{cases}
+\]
+\end{lemma}
+\begin{proof}
+$d\cdot R(\phi)f=A\cos\phi+B\sin\phi=\sqrt{A^2+B^2}\cos(\phi-\phi^\ast)$ with $\phi^\ast=\operatorname{atan2}(B,A)$. On the
+interval $|\phi|\le\bar\theta$ the only interior critical points are the maximum $\phi^\ast$ and the minimum
+$\phi^\ast+\pi$. If $\phi^\ast$ lies in the interval, the maximum is $\sqrt{A^2+B^2}$; otherwise it is at an endpoint,
+where the larger of $A\cos\bar\theta\pm B\sin\bar\theta$ is $A\cos\bar\theta+|B|\sin\bar\theta$. The rotated rectangle is the
+convex hull of its rotated vertices, so its support is the largest vertex value, and the union over $\phi$ takes the
+maximum over $\phi$ as well.
+\end{proof}
 
-\begin{figure}[h]
-\centering
-\begin{tikzpicture}[scale=0.62]
-  % lanes
-  \draw[gray!50,dashed] (-5,1.75) -- (8,1.75);
-  \draw[gray!50] (-5,-1.75) -- (8,-1.75);
-  \draw[gray!50] (-5,5.25) -- (8,5.25);
-  % ego box and disk
-  \draw[thick,blue!70!black,fill=blue!8] (-1.032,-0.9995) rectangle (3.656,0.9995);
-  \draw[blue!70!black,dashed] (0,0) circle (3.790);
-  \fill (0,0) circle (2.5pt) node[right] {\small rear axle};
-  \draw[->,blue!70!black] (0,0) -- ({3.790*cos(215)},{3.790*sin(215)}) node[left] {\small $R_F=3.79$\,m};
-  % other car box and disk
-  \draw[thick,red!70!black,fill=red!8] ({1.312-1.945},{3.5-0.885}) rectangle ({1.312+1.945},{3.5+0.885});
-  \draw[red!70!black,dashed] (1.312,3.5) circle (2.14);
-  \fill (1.312,3.5) circle (2pt);
-  % gap
-  \draw[<->] (5.2,0.9995) -- (5.2,2.615) node[midway,right] {\small 1.6\,m gap};
-  \node[blue!70!black] at (6.8,-1.0) {\small ego};
-  \node[red!70!black,right] at (3.6,4.4) {\small car in the next lane};
-\end{tikzpicture}
-\caption{The ego (blue) and a $3.89\times1.77$\,m car in the next lane, centres 3.5\,m apart sideways. The boxes
-are 1.6\,m apart; the disks (dashed) overlap. Any margin added on top only makes it worse.}
-\label{fig:disks}
-\end{figure}
-
-A finer option keeps disks but uses several along the car (a standard trick): $n$ equal disks of radius
-$\sqrt{(L/2n)^2+(W/2)^2}$ cover an $L\times W$ rectangle, which gives 2.55\,m ($n=1$, centred on the box), 1.54\,m
-($n=2$) and 1.27\,m ($n=3$) for our car. Even $n=3$ loses about 0.5\,m against the exact box next to a car in
-the next lane, and the safety check needs exact boxes anyway. The revised equations therefore use boxes.
+\paragraph{How it is used.} The ego region at a time step is the footprint at the planned pose, rotated by up to
+$\bar e_\theta$ and shifted by at most $\rho_{\mathrm{lon}}$ along and $\bar e$ across the plan's heading
+(Section~\ref{sec:ego}). Its support along $d$ is the planned position's projection, plus the rotating-footprint support of
+Lemma~\ref{lem:dirsupport}, plus $\rho_{\mathrm{lon}}|d_\parallel|+\bar e\,|d_\perp|$. Two convex sets are disjoint when their
+projections onto some direction do not overlap. The implementation tests the edge directions of both the ego and
+the object rectangle and requires a positive gap of $10^{-9}$\,m before declaring separation. Testing only these
+directions can leave a false overlap for the union of rotated rectangles, which is not itself a rectangle, but it can
+never discard a true overlap. The test is exact at the sampled instant; Section~\ref{sec:computation} explains how
+the time between samples is covered.

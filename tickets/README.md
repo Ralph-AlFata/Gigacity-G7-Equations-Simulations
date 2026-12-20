@@ -7,7 +7,7 @@ and simplest equations, then build up complexity to increase accuracy and reduce
 
 Start with [the validation roadmap](VALIDATION_ROADMAP.md). Object-envelope coverage (E04) and nominal contact validation (E05) are the immediate milestones. E06 specifies the later Runpod Alpamayo experiment, followed by controller and serving readiness in E07.
 
-The 2 December 2026 consolidation delivers the existing runner, research scripts, report and ego tube. A completed research ticket records its implementation or investigation. The new milestones establish empirical coverage, contact validity and system applicability.
+The 2 December 2026 consolidation delivers the existing runner, research scripts, report and ego tube. A completed research ticket records its implementation or investigation. The first E04 development run is complete. Its decision requires revision before model adoption, with state uncertainty, a frozen revision and further evaluation tracked in T048–T050. The T048–T049 development revision now has 0.096% complete two-second failures and a 0.60 s median recorded-plan horizon. Full raw-prefix state semantics, independent evaluation, contact and system validity remain open.
 
 ## Structure
 
@@ -80,7 +80,7 @@ checklist item inside the ticket, not a nested folder.
 | T016 | Experiment | Horizon usefulness and nominal contact experiment | E03 | todo | T015, T019, T035 |
 | T017 | Task | Inspect occupancy envelopes, horizons and contact in Rerun | E03 | todo | T010, T015, T031, T035 |
 | T018 | Decision | What the truth check validates | E03 | done | none |
-| T019 | Experiment | Measure full-body object-envelope coverage | E03 | todo | T029, T031, T032 |
+| T019 | Experiment | Measure full-body object-envelope coverage | E03 | done | T029, T031, T032 |
 | T020 | Bug | Duplicate check is too strict for distant objects | E02 | done | T007 |
 | T021 | Task | Causal lidar observability | E02 | done | T008, T009 |
 | T022 | Task | Ego speed and acceleration in the viewer | E02 | done | T010 |
@@ -90,12 +90,15 @@ checklist item inside the ticket, not a nested folder.
 | T026 | Task | Report from first principles (docs/report) | E03 | done | T024, T025 |
 | T027 | Task | Lean proofs of the report's mathematics (verification/) | E03 | done | T026 |
 | T028 | Task | The ego's tracking tube, derived (closed loop); formal report | E03 | done | T027 |
-| E04 | Epic | Object-envelope coverage | — | todo | T024, T025, T028 |
-| T029 | Decision | Object-envelope validation protocol | E04 | todo | T024, T025, T028 |
-| T030 | Task | Package the shared object occupancy models | E04 | todo | T029 |
-| T031 | Task | Evaluate future body containment in object envelopes | E04 | todo | T030 |
-| T032 | Task | Attribute coverage failures to manoeuvres and data conditions | E04 | todo | T031 |
-| T033 | Decision | Review object-model coverage and applicability | E04 | todo | T019 |
+| E04 | Epic | Object-envelope coverage | — | in-progress | T024, T025, T028 |
+| T029 | Decision | Object-envelope validation protocol | E04 | done | T024, T025, T028 |
+| T030 | Task | Package the shared object occupancy models | E04 | done | T029 |
+| T031 | Task | Evaluate future body containment in object envelopes | E04 | done | T030 |
+| T032 | Task | Attribute coverage failures to manoeuvres and data conditions | E04 | done | T031 |
+| T033 | Decision | Review object-model coverage and applicability | E04 | done | T019 |
+| T048 | Experiment | Audit snapshot uncertainty and slow-motion failures | E04 | in-progress | T033 |
+| T049 | Task | Revise object occupancy and observable applicability | E04 | in-progress | T048 |
+| T050 | Experiment | Evaluate the frozen revision and review applicability | E04 | todo | T049 |
 | E05 | Epic | Contact validation | — | todo | T014, T030 |
 | T034 | Task | Establish contact geometry and interval coverage | E05 | todo | T030 |
 | T035 | Task | Integrate revised contact horizons into the runner | E05 | todo | T014, T030, T034 |

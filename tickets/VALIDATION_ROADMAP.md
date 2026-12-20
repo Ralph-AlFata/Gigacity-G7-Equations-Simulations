@@ -4,7 +4,7 @@ Updated 2 December 2026.
 
 ## Current evidence
 
-The repository has baseline and revised horizon experiments on five PhysicalAI-AV clips, recorded-path references, an Alpamayo importer, and a simulated closed-loop ego tube. These results establish computed horizon lengths and sensitivity to assumptions. Object-envelope coverage and contact-before-H evaluation are the immediate research priorities.
+The repository has baseline and revised horizon experiments on five PhysicalAI-AV clips, recorded-path references, an Alpamayo importer, and a simulated closed-loop ego tube. These results establish computed horizon lengths and sensitivity to assumptions. The first object-envelope development evaluation is complete and rejects unrestricted model adoption. Its [findings](../docs/validation/object_coverage_findings.md) motivate T048–T050. The [revision experiments](../docs/validation/object_revision_research.md) reduce complete two-second failures to 0.096% on development data and 0.129% in a past-raw-velocity sensitivity. Fully causal state semantics and independent evaluation remain open. Contact-before-H evaluation remains an immediate research priority.
 
 The heading-line vehicle model uses an RSS-inspired lateral response. The turning envelope is implemented through the physical comparison. A lane-map sensitivity run sets heading error to zero along the observed direction. Candidate intersection routes require future model work.
 
@@ -12,15 +12,15 @@ The heading-line vehicle model uses an RSS-inspired lateral response. The turnin
 
 | Order | Milestone | Evidence delivered | Tickets |
 |---|---|---|---|
-| 1 | [E04 object-envelope coverage](E04-object-envelope-validation/README.md) | Do labelled future bodies remain in their predicted regions, and in which scenarios? | T029–T033 and existing T019 |
+| 1 | [E04 object-envelope coverage](E04-object-envelope-validation/README.md) | Do labelled future bodies remain in their predicted regions, and in which scenarios? | T029–T033, T048–T050 and existing T019 |
 | 2 | [E05 contact validation](E05-contact-validation/README.md) | Does a nominal plan contact an object before H, and why? | T034–T038 and existing T015–T017 |
 | 3 | [E06 Runpod Alpamayo experiment](E06-alpamayo-runpod/README.md) | How do those algorithms perform on model-generated plans from clip snapshots? | T039–T043 |
 | 4 | [E07 controller and serving readiness](E07-system-readiness/README.md) | Can an aged received plan be executed and replaced in time under tested controller assumptions? | T044–T047 |
 
 ## Starting sequence
 
-1. Complete T029 to freeze the validation questions, data split and interpretation rules.
-2. Extract the shared occupancy models in T030. T031/T032 lead to the T019 coverage experiment and T033 model review.
+1. T029 froze the protocol and T019 completed the initial development comparison. T033 records revision before adoption.
+2. T030–T032 now supply the shared occupancy models, coverage evaluator and inspection tools. T048 diagnoses early/slow-motion failures, T049 freezes a revision and T050 evaluates it on reserved clips.
 3. From the same model interface, build interval-covered contact geometry in T034. T035 and T036 can then advance together, followed by T037, T015, T016 and T017.
 4. Record contact evidence in T038. A satisfactory research decision states its applicability and the evidence still needed on generated plans.
 5. Plan the Runpod cohort in T039 after the protocol exists. Environment and batch preparation can advance while offline validation runs. The generated-plan evaluation T043 uses the reviewed envelope/contact machinery.

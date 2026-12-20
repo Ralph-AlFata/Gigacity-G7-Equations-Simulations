@@ -32,140 +32,16 @@ RHO_P, E_THETA, B_E = 0.2, 0.05, 4.0
 INFERENCE_S = 2.0
 
 
-def bosetti(v):
-    return 5.22 / np.sqrt(1.0 + (v / 14.84) ** 4)
+# Re-export the historical names. T025 replaces vehicle_envelopes while experimenting
+# with tracker models, so retain its explicit injection at the prototype boundary.
+from horizon_pipeline.horizon.occupancy import (
+    Occupancy, bosetti, followers, integ, make_sets, rot_dims, vehicle_envelopes,
+)
 
 
-def make_sets(eps_psi=0.05):
-    est = dict(eps_p=0.3, eps_v=0.5, eps_psi=eps_psi)
-    return {
-        "physical": dict(est=est, veh=dict(a_max=5.0, b_max=10.0, v_max=50.0, kappa=0.2, a_perp=lambda v: 10.0 + 0 * v, regime="turn"),
-                         ped=dict(a=6.5, v_max=9.5)),
-        "foreseeable": dict(est=est, veh=dict(a_max=3.5, b_max=10.0, v_max=50.0, kappa=0.2, a_perp=bosetti, regime="lane",
-                                              lat=dict(rho=2.0, acc=0.2, brk=0.8, mu=0.1)),
-                            ped=dict(a=0.6, v_max=2.0)),
-    }
-
-
-# ---------------------------------------------------------------- envelopes
-def integ(f):
-    return np.concatenate([np.zeros((f.shape[0], 1)), np.cumsum(0.5 * (f[:, 1:] + f[:, :-1]) * DT, axis=1)], axis=1)
-
-
-def rot_dims(l, w, phi):
-    """Lemma 3 (l ≥ w not required: the formula is symmetric in its saturation)."""
-    diag = np.hypot(l, w)
-    lp = np.where(phi >= np.arctan2(w, l), diag, l * np.cos(phi) + w * np.sin(phi))
-    wp = np.where(phi >= np.arctan2(l, w), diag, w * np.cos(phi) + l * np.sin(phi))
-    return lp, wp
-
-
-def vehicle_envelopes(v_hat, l, w, S):
-    """Propositions 1 (regime 'turn') and 3 ('lane'): L⁻, L⁺, Λ, and Λ without sideways behaviour or
-    heading drift (for option A3), each (K, N) on the DT grid."""
-    e, p = S["est"], S["veh"]
-    t = np.arange(0, T_MAX + DT / 2, DT)[None, :]
-    v, l, w = v_hat[:, None], l[:, None], w[:, None]
-    v_hi = np.minimum(p["v_max"], v + e["eps_v"] + p["a_max"] * t)
-    v_lo = np.maximum(0.0, v - e["eps_v"] - p["b_max"] * t)
-    if p["regime"] == "lane":
-        L = p["lat"]
-        nu = np.where(t <= L["rho"], L["acc"] * t, np.maximum(0.0, L["acc"] * L["rho"] - L["brk"] * (t - L["rho"])))
-        S_hi0 = integ(v_hi)
-        behave = np.minimum(integ(np.broadcast_to(nu, v_hi.shape)), 0.5 * p["kappa"] * S_hi0**2) + L["mu"]
-        se, ce = np.sin(e["eps_psi"]), np.cos(e["eps_psi"])
-        lp, wp = rot_dims(l, w, np.full_like(v_hi, e["eps_psi"]))
-        Lm = ce * integ(v_lo) - behave * se - lp - e["eps_p"]
-        Lp = S_hi0 + behave * se + lp + e["eps_p"]
-        Lam = se * S_hi0 + behave + wp + e["eps_p"]
-        Lam_keep = wp + e["eps_p"] + L["mu"]  # (A3): the neighbour keeps its lane
-        return Lm, Lp, Lam, np.broadcast_to(Lam_keep, Lam.shape)
-    frac = np.linspace(0, 1, 40)[None, None, :]
-    vv = np.maximum(v_lo[..., None] + (v_hi - v_lo)[..., None] * frac, 1e-6)
-    omega = np.minimum(p["kappa"] * vv, p["a_perp"](vv) / vv).max(axis=2)
-    Om = integ(omega)
-    dp = e["eps_psi"] + Om
-    lo_rate = np.where(dp <= np.pi / 2, v_lo * np.cos(dp), v_hi * np.cos(np.minimum(dp, np.pi)))
-    lp, wp = rot_dims(l, w, np.minimum(dp, np.pi / 2))
-    Lm = integ(lo_rate) - l * (1 - np.cos(np.minimum(dp, np.pi))) - lp - e["eps_p"]
-    Lp = integ(v_hi) + l * (1 - np.cos(e["eps_psi"])) + lp + e["eps_p"]
-    piv = l * np.minimum(2 * np.sin(np.minimum(Om, np.pi) / 2), np.sin(np.minimum(dp, np.pi / 2)) + np.sin(e["eps_psi"]))
-    Lam = integ(v_hi * np.sin(np.minimum(dp, np.pi / 2))) + piv + wp + e["eps_p"]
-    return Lm, Lp, Lam, Lam
-
-
-class Scene:
-    """The known objects at one tick, with their envelopes for one assumption set."""
-
+class Scene(Occupancy):
     def __init__(self, obj, S, yield_stopped=False):
-        self.n = len(obj)
-        e = S["est"]
-        c = obj[["x", "y"]].to_numpy(float)
-        yaw = obj["yaw"].to_numpy(float)
-        wv = obj[["vx", "vy"]].to_numpy(float)
-        l, w = obj["length"].to_numpy(float) / 2, obj["width"].to_numpy(float) / 2
-        grp = obj["class_group"].to_numpy()
-        speed = np.linalg.norm(wv, axis=1)
-        v_along = wv[:, 0] * np.cos(yaw) + wv[:, 1] * np.sin(yaw)
-        yaw = np.where(v_along < 0, yaw + np.pi, yaw)  # a box heading may point backwards
-        self.c, self.u = c, np.c_[np.cos(yaw), np.sin(yaw)]
-        self.n_ax = np.c_[-self.u[:, 1], self.u[:, 0]]
-        static = (grp == "static") | ((grp == "vehicle") & yield_stopped & (speed < 0.5))
-        self.veh = (grp == "vehicle") & ~static
-        self.disk = (grp == "vru") | (grp == "unknown")
-        self.static = static
-        N = int(round(T_MAX / DT)) + 1
-        self.Lm = np.zeros((self.n, N)); self.Lp = np.zeros((self.n, N)); self.Lam = np.zeros((self.n, N))
-        self.Lam_keep = np.zeros((self.n, N))
-        if self.veh.any():
-            i = self.veh
-            out = vehicle_envelopes(np.abs(v_along[i]), l[i], w[i], S)
-            self.Lm[i], self.Lp[i], self.Lam[i], self.Lam_keep[i] = out
-        for arr, val in ((self.Lm, -(l + e["eps_p"])), (self.Lp, l + e["eps_p"]), (self.Lam, w + e["eps_p"]), (self.Lam_keep, w + e["eps_p"])):
-            arr[self.static] = val[self.static, None]
-        # disks (pedestrians, riders, unknown): Proposition 2
-        a = np.where(grp == "unknown", S["veh"]["a_max"], S["ped"]["a"])
-        vmax = np.where(grp == "unknown", S["veh"]["v_max"], np.maximum(S["ped"]["v_max"], speed + 0.1))
-        self.wv, self.r = wv, np.hypot(l, w)
-        self.disk_par = (a, vmax, e)
-
-    def hit(self, ego_xy, ego_yaw, tau, a_e, b_e, lane_keep=False):
-        """(K, P) booleans: does the ego rectangle at each pose meet each object's region at τ?"""
-        k = np.clip(np.rint(tau / DT).astype(int), 0, self.Lm.shape[1] - 1)
-        ue = np.c_[np.cos(ego_yaw), np.sin(ego_yaw)]
-        ne = np.c_[-ue[:, 1], ue[:, 0]]
-        out = np.zeros((self.n, len(tau)), bool)
-        box = ~self.disk
-        if box.any():
-            Lm, Lp = self.Lm[box][:, k], self.Lp[box][:, k]
-            Lam = (self.Lam_keep if lane_keep else self.Lam)[box][:, k]
-            uo, no = self.u[box][:, None, :], self.n_ax[box][:, None, :]
-            C = self.c[box][:, None, :] + 0.5 * (Lm + Lp)[..., None] * uo
-            A, B = 0.5 * (Lp - Lm), Lam
-            d = C - ego_xy[None]
-            sep = np.zeros(A.shape, bool)
-            for ax in (ue[None], ne[None], np.broadcast_to(uo, C.shape), np.broadcast_to(no, C.shape)):
-                re = a_e * np.abs((ue[None] * ax).sum(-1)) + b_e * np.abs((ne[None] * ax).sum(-1))
-                ro = A * np.abs((uo * ax).sum(-1)) + B * np.abs((no * ax).sum(-1))
-                sep |= np.abs((d * ax).sum(-1)) > re + ro
-            out[box] = ~sep
-        if self.disk.any():
-            a, vmax, e = self.disk_par
-            i = self.disk
-            T = tau[None, :]
-            r1 = e["eps_p"] + e["eps_v"] * T + 0.5 * a[i, None] * T**2 + self.r[i, None]
-            r2 = e["eps_p"] + vmax[i, None] * T + self.r[i, None]
-            c1 = self.c[i][:, None, :] + self.wv[i][:, None, :] * T[..., None]
-            c2 = np.broadcast_to(self.c[i][:, None, :], c1.shape)
-
-            def meets(cc, rr):
-                rel = cc - ego_xy[None]
-                x, y = (rel * ue[None]).sum(-1), (rel * ne[None]).sum(-1)
-                dx, dy = np.maximum(np.abs(x) - a_e, 0), np.maximum(np.abs(y) - b_e, 0)
-                return dx**2 + dy**2 <= rr**2
-
-            out[i] = meets(c1, r1) & meets(c2, r2)  # the ego misses the intersection if it misses either disk
-        return out
+        super().__init__(obj, S, yield_stopped, envelope_builder=vehicle_envelopes)
 
 
 # ---------------------------------------------------------------- horizons for one plan
@@ -212,16 +88,6 @@ def horizons(plan, scene, fp, rho, lane_keep_in_fallback=False, brake=B_E):
     return H_c, min(H_r, H_c), capped
 
 
-def followers(obj, ego_row, fp):
-    """(A2): vehicles entirely behind the ego's rear bumper, heading within 45° of the ego's."""
-    psi = float(ego_row["yaw"])
-    u, n = np.array([np.cos(psi), np.sin(psi)]), np.array([-np.sin(psi), np.cos(psi)])
-    rel = obj[["x", "y"]].to_numpy(float) - np.array([ego_row["x"], ego_row["y"]])
-    cx = rel @ u
-    yaw = obj["yaw"].to_numpy(float)
-    reach = np.abs(np.cos(yaw - psi)) * obj["length"].to_numpy() / 2 + np.abs(np.sin(yaw - psi)) * obj["width"].to_numpy() / 2
-    same_dir = np.cos(yaw - psi) > np.cos(np.radians(45))
-    return (obj["class_group"].to_numpy() == "vehicle") & (cx + reach < fp["x_min"]) & same_dir
 
 
 VARIANTS = {

@@ -1,0 +1,192 @@
+%======================================================================
+\section{Results}\label{sec:results}
+All results use the five development clips, offline poses and the recorded stand-in plan at every tick: 1\,005
+plans. Horizons are computed on a 0.05\,s grid with the default ego tube of Section~\ref{sec:tube} and follower
+exclusion (Assumption~\ref{ass:a2}). Coverage uses the protocol of Section~\ref{sec:evaluation}.
+
+%----------------------------------------------------------------------
+\subsection{Object-region coverage}\label{sec:res-coverage}
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+Vehicle model & Failures / 42\,888 & Rate & Area at 2\,s & $\Hc=0$ \\
+\midrule
+Heading-line (Model 1) & 4\,563 & 10.64\% & 59.0\,m$^2$ & 4.28\% \\
+Turning, foreseeable bounds (Model 2) & 432 & 1.01\% & 321.0\,m$^2$ & 4.18\% \\
+Turning, physical bounds & 277 & 0.65\% & 546.8\,m$^2$ & 5.17\% \\
+State-aware, $\eps_v=0.5$\,m/s & 88 & 0.205\% & 392.2\,m$^2$ & 4.48\% \\
+\textbf{State-aware, $\eps_v=1$\,m/s (adopted, Model 3)} & \textbf{41} & \textbf{0.096\%} & \textbf{481.5\,m$^2$} & \textbf{5.07\%} \\
+State-aware, $\eps_p=0.5$\,m, $\eps_v=1$\,m/s & 29 & 0.068\% & 499.2\,m$^2$ & 15.82\% \\
+\bottomrule
+\end{tabular}
+\caption{Whole-body containment of vehicles through 2\,s, against region size and the share of plans with $\Hc=0$.
+Area: median over all 58\,883 vehicle origins. Rates are descriptive: origins are correlated.}
+\label{tab:coverage}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/object_revision_tradeoff.png}
+\caption{Left: failure rate through 2\,s against median region area for every variant evaluated (log scales).
+Right: on a fixed set of 24\,559 origins with complete truth through 6.4\,s, the failure rate against the window
+length. The heading-line model keeps failing as the window grows; the turning models stop failing after about 1\,s.}
+\label{fig:tradeoff}
+\end{figure}
+
+\paragraph{Why the heading-line model fails.} It fails in 57.7\% of the complete windows that contain a left turn,
+49.5\% of right turns and 28.6\% of curves (the turns are tagged afterwards from the future motion, for diagnosis
+only). Figure~\ref{fig:turn} shows a typical case. Its region is small (59\,m$^2$), which is why it gives the longest
+horizons, but a vehicle that may turn at the next junction is not bounded by it.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/intersection-turn.png}
+\caption{A right-turning vehicle (clip \texttt{b789fab8}, track 20) leaves the heading-line region between 1.3 and
+1.4\,s; both turning models contain its whole labelled path.}
+\label{fig:turn}
+\end{figure}
+
+\paragraph{Why the turning models still fail.} Of the 4\,563 heading-line failures, 2\,512 start below 0.5\,m/s. At
+low speed, the backward-difference velocity is noisy and the box's heading often disagrees with its motion, so a
+model that trusts the heading as the direction of travel misses sideways and backward motion. The state-aware
+model (Section~\ref{sec:state-aware}) adds the two terms that address this, the measured sideways speed and a
+bounded reverse motion, and widening the velocity error bound from 0.5 to 1\,m/s (Section~\ref{sec:objects}) halves the remaining failures.
+The cost is a 50\% larger region than Model 2 and slightly more plans with $\Hc=0$. A larger position error (0.5\,m)
+removes a few more failures but triples the plans with $\Hc=0$, so it was not adopted.
+
+\paragraph{Sensitivity to the velocity estimate.} The scene velocities come from interpolated labels. Re-estimating
+them from the raw label timestamps, using only the past (a secant over at least 0.1\,s), raises the adopted model's
+failures on the same 42\,673 matched windows from 38 to 55 (0.129\%).
+
+\paragraph{Other classes.} Pedestrians and riders fail in 3 of 6\,971 complete windows (0.043\%). Static objects fail
+in 32 of 234 (13.7\%): a few labelled ``static'' objects move, and the static model has no motion allowance.
+They rarely limit the horizon (removing them changes no plan's $\Hc$), but the class needs a motion bound.
+
+%----------------------------------------------------------------------
+\subsection{The clearance horizon on all plans}\label{sec:res-horizon}
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lccccc}
+\toprule
+Vehicle model & $\Hc=0$ & median & mean & below 1.2\,s & below 2.0\,s \\
+\midrule
+Heading-line & 4.3\% & 0.95 & 1.21 & 57\% & 76\% \\
+Turning, physical bounds & 5.2\% & 0.55 & 0.73 & 74\% & 98.6\% \\
+State-aware ($\eps_v=1$), padded ego & 5.1\% & 0.60 & 0.80 & 74\% & 96.8\% \\
+\textbf{State-aware ($\eps_v=1$), directional test (final)} & \textbf{4.9\%} & \textbf{0.60} & \textbf{0.82} & \textbf{72\%} & \textbf{96.6\%} \\
+\bottomrule
+\end{tabular}
+\caption{$\Hc$ [s] on the 1\,005 plans for each vehicle model, with the default ego tube. Sources:
+\texttt{t049\_revision\_horizons.py} (\texttt{results/t049-horizons-v1}), \texttt{compare\_directional\_horizons.py}
+(\texttt{results/directional-final-v1}).}
+\label{tab:hc}
+\end{table}
+
+With the final design, the median $\Hc$ is 0.60\,s and 55\% of plans have $\Hc$ below 0.72\,s, the median end-to-end
+latency measured on an H100. The region that makes vehicles safe to predict is also the one that shortens the
+horizon: from the heading-line model to the state-aware one, the coverage failures fall from 10.6\% to 0.1\% and the
+median horizon falls from 0.95\,s to 0.60\,s.
+
+\subsubsection*{The directional test}\label{sec:res-directional}
+Replacing the padded ego (a heading error turned into extra width) by the exact support of the rotating rectangle
+(Lemma~\ref{lem:dirsupport}) changes no assumption, only removes conservatism. It improves 252 plans and worsens 3, raises the mean from 0.803\,s to 0.824\,s, lowers $\Hc=0$ from 5.07\% to 4.88\%, and gains
+up to 1.65\,s on single plans. The median is unchanged. The 3 worsened plans come from a separate correction: the padded
+version used a slightly too small radius for the ego's rear-axle disk. Against a padded ego with the corrected radius,
+the directional test improves 272 plans and worsens none.
+
+\subsubsection*{The ego tube}
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{all plans (1\,005)} & \multicolumn{2}{c}{urban, $v\le50$\,km/h (804)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Ego tube & median $\Hc$ & sideways tube & median $\Hc$ & sideways tube \\
+\midrule
+PP $k=1.0$\,s, Xu; white (default) & 0.95 & 2.21\,m & 0.75 & 2.12\,m \\
+PP $k=1.0$\,s, Xu; band-limited 1\,s & 1.15 & 1.30\,m & 0.90 & 1.26\,m \\
+PP $k=1.0$\,s, Xu; band-limited 5\,s & 1.20 & 0.89\,m & 1.00 & 0.86\,m \\
+PP $k=1.0$\,s, Xu; white, Reid's 95\,\% bounds & 1.20 & 0.99\,m & 1.10 & 0.94\,m \\
+MIT Talos; white & 1.05 & 1.33\,m & 0.85 & 1.19\,m \\
+Autoware; white & 1.10 & 1.46\,m & 0.90 & 1.39\,m \\
+PP $k=0.46$\,s, Xu (unstable) & 0.80 & 63.1\,m & 0.60 & 27.4\,m \\
+\midrule
+constant $\rho=0.389$\,m & 1.25 & 0.39\,m & 1.15 & 0.39\,m \\
+no tube (perfect ego) & 1.60 & 0 & 1.50 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{$\Hc$ [s] by controller and localisation model, with heading-line objects (\texttt{t028\_ego\_tube.py}, part
+``horizon''). ``Sideways tube'': the across-track enlargement of~\eqref{eq:ego-region} at its largest over the plan,
+median over plans. Computing the tube takes 3--4\,ms per plan.}
+\label{tab:tube-hc}
+\end{table}
+The tube is set by two things that are not known for the target vehicle: its localisation system and its
+controller. The worst-case model (Reid's bound, an error that may jump at every step) is the most conservative; a
+localisation error that drifts, or a tighter bound, recovers 0.2--0.25\,s of median. Urban plans have shorter
+horizons than the highway clip throughout.
+
+%----------------------------------------------------------------------
+\subsection{What limits the horizon}\label{sec:res-limits}
+Starting from the final design, we changed one assumption at a time and recomputed $\Hc$ on the same plans
+(\texttt{sweep\_horizon\_subsystems.py}). For the object variants, the same coverage test was rerun.
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+Variant & median & mean & $\Hc=0$ & $\Hc\ge2$\,s & veh.\ failures \\
+\midrule
+\textbf{final design} & \textbf{0.60} & \textbf{0.82} & \textbf{4.9\%} & \textbf{3.4\%} & \textbf{0.096\%} \\
+\multicolumn{6}{l}{\emph{ego (hardware and controller)}} \\
+\quad long-lookahead controller (Talos) & 0.65 & 0.83 & 4.9\% & 3.4\% & -- \\
+\quad half localisation/actuation error, faster steering & 0.70 & 0.87 & 2.3\% & 3.4\% & -- \\
+\quad perfect ego (diagnostic) & 0.75 & 0.93 & 1.3\% & 3.9\% & -- \\
+\multicolumn{6}{l}{\emph{objects (perception and assumptions)}} \\
+\quad half velocity error ($\eps_v=0.5$) & 0.70 & 0.89 & 4.3\% & 5.6\% & 0.205\% \\
+\quad half position, velocity and heading errors & 0.75 & 0.94 & 1.3\% & 7.2\% & 0.322\% \\
+\quad heading-line vehicles (no turning) & 0.90 & 1.20 & 4.2\% & 24.4\% & 10.45\% \\
+\multicolumn{6}{l}{\emph{both}} \\
+\quad half ego and object errors & 0.85 & 0.99 & 1.3\% & 9.3\% & 0.322\% \\
+\multicolumn{6}{l}{\emph{diagnostic removals}} \\
+\quad no vehicles & 4.50 & 3.95 & 0.5\% & 68.9\% & -- \\
+\quad no pedestrians or riders & 0.75 & 0.88 & 4.9\% & 3.4\% & -- \\
+\bottomrule
+\end{tabular}
+\caption{$\Hc$ [s] when one subsystem is changed (\texttt{results/subsystem-sweep-v1}). ``Vehicle failures'': coverage
+through 2\,s of the corresponding object model; -- where the object model is unchanged.}
+\label{tab:sweep}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/subsystem_tuning_v1.png}
+\caption{Left: median $\Hc$ for the main variants of Table~\ref{tab:sweep}. Right: median $\Hc$ against the vehicle
+coverage failure rate; the variants that lengthen the horizon most are the ones that contain fewer vehicles.}
+\label{fig:sweep}
+\end{figure}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Other vehicles limit the horizon.} The limiting object is a vehicle in 836 plans and a pedestrian or
+    rider in 110 (the rest are capped). Without vehicles, the median would be 4.5\,s.
+  \item \textbf{The ego is a secondary limit.} A perfect ego gains 0.15\,s of median; a better localisation and
+    steering system gains 0.10\,s and halves the plans with $\Hc=0$.
+  \item \textbf{Better perception helps, at a price.} Halving every object-state error brings the median to 0.75\,s,
+    but those halved errors are not supported by a perception specification, and coverage failures more than triple.
+  \item \textbf{No single change gives a long horizon.} Even halving every ego and object error gives a median of
+    0.85\,s. The only large gain comes from restricting vehicles to their heading line, which fails coverage in one
+    window out of ten.
+\end{itemize}
+
+%----------------------------------------------------------------------
+\subsection{Against the inference time}
+Alpamayo's end-to-end latency is 0.72\,s (median, H100 with vLLM-Omni) to about 2\,s (A40). The 0.72\,s run hashed
+its inputs, which skips preparation for repeated inputs; live camera frames change at every request, so live
+latency could be higher. With the final design,
+55\% of plans have $\Hc$ below 0.72\,s, 72\% below 1.2\,s and 97\% below 2\,s. A deadline at $t+\Hc$ is therefore tight
+for most requests, which is what the scheduler has to work with: requests from vehicles in dense traffic must be
+served first, and plans that cannot be met fall to the safety layer (Section~\ref{sec:safety-layer}). The horizon is
+not short because of padding that can be removed; Table~\ref{tab:sweep} shows that it is set by how far nearby
+vehicles can move, under bounds that the data shows they need.

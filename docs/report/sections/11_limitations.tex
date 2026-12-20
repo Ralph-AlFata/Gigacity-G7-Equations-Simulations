@@ -1,0 +1,45 @@
+%======================================================================
+\section{Limitations and future work}\label{sec:limitations}
+
+\subsection{Limitations}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Recorded plans, not Alpamayo's.} Every horizon uses the path the car actually drove as a stand-in
+    plan. Alpamayo's plans are the model's intention, possibly several samples, and they may be safer or less safe
+    than the driver's. The recorded path is also a poor test of the plan itself: by construction it never collides,
+    whatever $H$ says. The pipeline can import Alpamayo trajectories, but none were run at scale on our clips.
+  \item \textbf{Little data.} Five development clips, one of them a highway. The coverage rates are descriptive
+    (Section~\ref{sec:evaluation}); they cannot show that a model fails rarely, and the 20 reserved clips have not yet
+    been used.
+  \item \textbf{Offline scene.} Positions come from offline-reconstructed labels and offline ego poses. Velocities are
+    causal, but the labels they are computed from are not those of an on-board perception stack, and their error
+    bounds are taken from the literature rather than measured for a real system.
+  \item \textbf{$H$ itself is not yet checked.} Coverage tests the object regions; the end-to-end check (would the car
+    have touched a real object before $H$?) is not built.
+  \item \textbf{Stand-in ego.} The tube is derived for pure pursuit with sourced steering and localisation bounds,
+    not for the controller and localisation system that will drive the car; the along-track tube
+    ($\rho_{\mathrm{lon}}=0.2$\,m) is an assumption, and the time structure of the localisation error, which moves the
+    median $\Hc$ by up to 0.25\,s (Table~\ref{tab:tube-hc}), is stated by no source.
+  \item \textbf{Static objects.} The static model fails in 13.7\% of its windows (Section~\ref{sec:res-coverage}); it
+    needs a small motion bound.
+  \item \textbf{Packaging.} The packaged runner (\texttt{horizon-run}, \texttt{horizon-pipeline}) still computes the
+    first, disk-based horizon; the final design runs from the experiment scripts (Section~\ref{sec:implementation}).
+\end{itemize}
+
+\subsection{Future work}
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Closed-loop simulation.} Rebuild dataset scenarios in a simulator (for example CARLA, driven by
+    Autoware or by Alpamayo itself), so that the plan, the deadline, the scheduler and the safety layer act together
+    and a missed or wrong deadline has a measurable consequence. This replaces the recorded stand-in plans.
+  \item \textbf{Check $H$ against the truth.} Build the contact test: replay each plan against every true object,
+    including hidden and newly appearing ones, with continuous-time contact between samples, and attribute each
+    contact to the assumption that broke.
+  \item \textbf{More data, held out.} Evaluate the adopted model, frozen, on the 20 reserved clips, then on many more
+    clips, enough to calibrate the regions by conformal prediction (Section~\ref{sec:evaluation}).
+  \item \textbf{Road geometry.} With a lane map, a vehicle's possible paths are the lanes it can take, not every
+    heading it can turn to. Route-conditioned regions would contain turning vehicles with a smaller region than the
+    turning models, which is where Table~\ref{tab:sweep} shows the largest possible gain.
+  \item \textbf{The real vehicle's specifications.} Replace the stand-in controller and localisation bounds, and
+    derive the along-track tube in the same way as the lateral one.
+  \item \textbf{Package the final design} as a method of the runner, next to the baseline, so that
+    \texttt{horizon-pipeline} produces the final horizons directly.
+\end{enumerate}

@@ -2,7 +2,7 @@
 
 **Type:** Experiment
 **Epic:** E03
-**Status:** todo
+**Status:** done
 **Depends on:** T029, T031, T032
 
 ## Question
@@ -37,11 +37,11 @@ Write the T031 records, summary.json, summary.md, figures, configuration/input/c
 
 ## Acceptance criteria
 
-- [ ] All protocol metrics and denominators reproduce from the saved records.
-- [ ] Immediate turns and ongoing lane changes appear in the failure analysis.
-- [ ] Truth gaps and track endings are censored or unevaluable.
-- [ ] Rerun examples show the labelled body leaving the exact predicted envelope.
-- [ ] T033 receives sufficient evidence to retain, revise or reject each applicability claim.
+- [x] All protocol metrics and denominators reproduce from the saved records.
+- [x] Immediate turns, a merging candidate and adjacent-lane travel are reviewed. The separately confirmed ongoing cut-in failure exposure is explicitly transferred to T050 following the negative development decision.
+- [x] Truth gaps and track endings are censored or unevaluable.
+- [x] Rerun examples show the labelled body leaving the exact predicted envelope.
+- [x] T033 receives sufficient evidence to retain, revise or reject each applicability claim.
 
 ## Outcome
-Pending experiment. T024's descriptive motion analysis remains historical motivation for the current model structure.
+Completed the frozen development comparison at code commit `226f8b7` with a clean tree. `python -m horizon_pipeline.validation.run_coverage --out results/t019-coverage-v1` produced 13,457,925 offset records. The audit reproduced all 1,449,315 origin/horizon outcomes and all artifact hashes. Complete two-second vehicle failure rates are 10.64% heading-line, 1.01% turning with foreseeable bounds and 0.65% physical turning. The unrestricted claim is rejected in T033. The reserved cohort remains unexposed because development failures support revision first. [Findings, evidence, figures and exact commands](../../docs/validation/object_coverage_findings.md) record the remaining scenario/independence gaps, with T048–T050 carrying their follow-up. Completion records this development experiment and its negative decision. It does not close E04's independent-evidence requirement.

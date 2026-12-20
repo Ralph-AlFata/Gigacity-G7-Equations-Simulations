@@ -1,0 +1,67 @@
+{
+  "version": "object-coverage-development-revision-v1",
+  "dataset_revision": "39414de6f0ab867238ad6a0299fcd18b26081b42",
+  "development_clips": [
+    "23958e60-dbf9-41fa-b927-53960a114276",
+    "b4d979af-254e-4bc0-afdd-3a36531f4540",
+    "b6cb8b12-8b36-49c2-8609-63c4e2958e28",
+    "b789fab8-41f1-4cf3-b7f8-a8e94939f67d",
+    "ca823746-c767-48d9-bc0d-008ce50f6497"
+  ],
+  "reserved_evaluation_clips": [
+    "8c767a4a-c0ff-4528-9a5c-f0a4ab01e048",
+    "ea251fc9-a738-47c9-863e-5dafab85912e",
+    "e6761545-e2a2-476e-93b0-f6329786ee87",
+    "0af7d5e9-d259-4fc7-af2a-d3d5a0578003",
+    "8157adeb-240c-4194-a1ff-abe3b298c7c2",
+    "4ae5f74d-58fe-497a-8d48-69c2554f9cf2",
+    "b17675e5-2d76-4c76-b599-505ebad66ced",
+    "5812ec11-1a11-423e-915b-64a863978285",
+    "5527504f-ed6b-475b-8f3b-54f17c8db0ed",
+    "5acc85a9-016a-44dd-b2ed-1ab4686f1da0",
+    "3094a6be-30dd-44bf-ad8e-a4c069585e21",
+    "292b7697-473d-4524-a0d1-614fc211a4da",
+    "33a3f03b-c501-4590-b9f7-2730e4d3d2c8",
+    "79a3022b-0565-4e32-9554-88d79b2f8b90",
+    "4534b3d3-1236-4f6e-b5cc-5b7368b5ad63",
+    "3e3a4cdb-6250-4ac4-807d-d58324528e88",
+    "6d007a71-1c57-4d75-9a98-251f9655de3d",
+    "2fd30b90-c0f5-4040-9e29-9bb406f36a9a",
+    "6d69c434-3489-4c8b-8083-ad778bc3d72a",
+    "70faa74d-0073-4db3-8ae6-06917992976b"
+  ],
+  "evaluation_selection": "sha256(T029-v1/<clip_id>), first 20 valid scene-complete clips excluding development",
+  "drive_identity": "unavailable",
+  "origin_stride_ticks": 1,
+  "rate_hz": 10,
+  "max_horizon_s": 6.4,
+  "horizons_s": [
+    0,
+    0.5,
+    1,
+    2,
+    3,
+    4,
+    6.4
+  ],
+  "numerical_tolerance_m": 1e-06,
+  "sensitivity_allowance_m": [
+    0.1,
+    0.3
+  ],
+  "research_target_violation_rate": 0.01,
+  "confidence": 0.95,
+  "bootstrap_seed": 29019,
+  "bootstrap_replicates": 2000,
+  "models": [
+    {
+      "name": "state_turn_v1",
+      "config": {
+        "model": "state_turn",
+        "version": "state-v1",
+        "eps_v": 1.0
+      }
+    }
+  ],
+  "research_stage": "provisional candidate selected on development coverage and recorded-plan utility; independent evaluation pending"
+}

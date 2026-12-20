@@ -1,165 +1,185 @@
 # Alpamayo horizon pipeline
 
-Measures the clearance horizon H on PhysicalAI-AV clips with Alpamayo trajectories, to decide
-the inference-time budget. Work is tracked in [`tickets/`](tickets/README.md). `old/` holds the
-previous pipeline, for reference only.
+Several self-driving vehicles share one inference server that runs NVIDIA's Alpamayo 1.5 driving
+model. One inference takes 0.72–2 s, so a vehicle receives a new plan far less often than it acts,
+and the server has to decide which vehicle to serve next. This repository computes the number that
+decision needs: the **clearance horizon H**, how long a vehicle's current plan stays safe to follow.
 
-## Research status and next milestones
+The vehicle computes H when a plan arrives and sends it with its next request, and the server
+treats `t + H` as that request's deadline. H is the first time at which the region the ego vehicle
+may occupy while tracking its plan can touch the region any other road user may occupy, given only
+what is known when the plan arrives. Between inference runs, an on-board safety layer monitors the
+scene and applies any emergency manoeuvre needed.
 
-The completed runner, revised horizon experiments, tracker study, report and ego tube are consolidated on main. Start with [the validation roadmap](tickets/VALIDATION_ROADMAP.md) for the next work. Object-envelope coverage and nominal contact validation come first, followed by the Runpod Alpamayo trajectory campaign and controller/serving experiments.
+The full derivation, the design choices and the results are in the detailed report,
+[`docs/report/system_report.pdf`](docs/report/system_report.pdf) (LaTeX source in
+[`docs/report/`](docs/report/)).
 
-Read [the system report](docs/report/system_report.tex) for the model and its assumptions, [the command guide](docs/GUIDE.md) for existing entry points, and [the tracker](tickets/README.md) for ticket status. Revised box horizons currently run in research scripts. T030 and T035 plan their package integration.
+**Main result (five development clips, 1,005 plans):** with the adopted design, the median H is
+0.60 s, and the predicted regions contain the whole labelled future body of other vehicles in
+99.9% of complete two-second windows.
+
+---
 
 ## Setup
+
+Requirements: Python ≥ 3.11 and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv sync
 ```
 
-Put a Hugging Face token with access to `nvidia/PhysicalAI-Autonomous-Vehicles` in `.env`
-(`HF_TOKEN=…` or `HUGGING_FACE_KEY=…`). It is read, never printed.
+This creates `.venv` with every dependency and installs the command-line tools listed below.
 
-## Fetching raw data (`horizon-fetch`)
+The data come from the Hugging Face dataset
+[`nvidia/PhysicalAI-Autonomous-Vehicles`](https://huggingface.co/datasets/nvidia/PhysicalAI-Autonomous-Vehicles),
+pinned to revision `39414de6f0ab867238ad6a0299fcd18b26081b42`. Request access to it, then put a token
+in a `.env` file at the repository root:
 
-Downloads features only when asked for, filtered to each clip and otherwise unmodified, into
-`data/raw/<clip_id>/`, and records them in `data/raw/manifest.json`. The dataset is pinned to
-commit `39414de6f0ab867238ad6a0299fcd18b26081b42`.
+```
+HF_TOKEN=hf_...
+```
+
+(`HUGGING_FACE_KEY=` also works.) The token is read and never printed. Without one, the tools fall
+back to `hf auth login`.
+
+---
+
+## Running it
+
+### 1. Download and build the development clips
+
+The five development clips are listed in [`clips_development.txt`](clips_development.txt).
 
 ```sh
-# What would be fetched, with sizes. Downloads nothing.
-uv run horizon-fetch --clips-file clips_selected_train.txt --features scene --dry-run
+# What would be downloaded, with sizes (downloads nothing), then download it (mostly lidar).
+uv run horizon-fetch --clips-file clips_development.txt --features scene --dry-run
+uv run horizon-fetch --clips-file clips_development.txt --features scene
 
-# Fetch it. Asks for confirmation above 2 GB (--confirm-gb, or --yes to skip the prompt).
-uv run horizon-fetch --clips-file clips_selected_train.txt --features scene
-
-# One camera's video for one clip, then delete it again.
-uv run horizon-fetch --clips b789fab8-41f1-4cf3-b7f8-a8e94939f67d --features camera_front_wide_120fov:video
-uv run horizon-fetch --clips b789fab8-41f1-4cf3-b7f8-a8e94939f67d --remove camera_front_wide_120fov:video
+# Build each clip's scene (~20 s per clip), then the plans: at every tick, the path the car actually drove next.
+uv run horizon-scene build --clips-file clips_development.txt --ego-source offline
+uv run horizon-reference recorded --clips-file clips_development.txt --ego-source offline
 ```
 
-`--features` (and `--remove`) take any mix of:
+These write `data/raw/`, `data/scene/<clip>/offline/` and `data/reference/<clip>/offline/recorded/`.
 
-| Form | Example | Means |
-|---|---|---|
-| feature | `egomotion`, `camera_front_wide_120fov` | the feature, all its ZIP members |
-| `feature:member` | `camera_front_wide_120fov:video` | one ZIP member |
-| group | `labels`, `calibration`, `camera`, `lidar`, `radar` | every feature in that `features.csv` directory |
-| `group:member` | `camera:frame_timestamps` | that member of every feature in the group |
-| preset | `default`, `scene`, `alpamayo`, `videos` | a named list in [`presets.toml`](horizon_pipeline/raw/presets.toml) |
-
-An unknown name prints the valid ones. Features a clip does not have (per `feature_presence`)
-are skipped and listed as `absent` in the manifest. Re-running skips files whose SHA-256 still
-matches the manifest, so it only adds.
-
-Layout:
-
-```
-data/raw/
-  manifest.json                     dataset revision, SDK version; per clip: chunk, feature_presence,
-                                    files (source path, SHA-256, size, rows, columns), absent, not_fetched
-  <clip_id>/
-    clip_metadata.json              clip_index, feature_presence and data_collection rows
-    <feature>.parquet               labels and calibration
-    <feature>/<member>.<ext>        camera, lidar and radar ZIP members
-```
-
-ZIP members are streamed one at a time through the `physical_ai_av` SDK, so a chunk ZIP is never
-downloaded whole. The SDK also keeps the extracted member in `~/.cache/huggingface/hub/subsetcache/`.
-
-## Browsing clips (`horizon-catalog`)
-
-Answers "which clips exist and what do they have?" from the dataset's index files only
-(`clip_index`, `metadata/feature_presence`, `metadata/data_collection`). It never downloads clip data.
+To look at a scene in 3D next to the camera videos, with every box projected onto the images:
 
 ```sh
-# Clip count, coverage per group and feature, and every metadata column with its values.
-uv run horizon-catalog summary
-
-# Chunk, metadata, and per feature: present in the dataset, and what is stored in data/raw/.
-uv run horizon-catalog show b789fab8-41f1-4cf3-b7f8-a8e94939f67d
-
-# 50 random clips (reproducible with --seed) that have everything `scene` needs, recorded in
-# Germany or France at night, written to data/clip_lists/eu_night.txt.
-uv run horizon-catalog select --require scene \
-    --where country=Germany,France "hour_of_day>=20" \
-    --limit 50 --seed 0 --name eu_night
-
-# ...which the fetcher takes as is.
-uv run horizon-fetch --clips-file data/clip_lists/eu_night.txt --features default --dry-run
-```
-
-- `--require` takes the same selections as `horizon-fetch --features`. A clip qualifies when it has
-  every feature they name.
-- `--where` takes `column<op>value` with `=`, `!=`, `<`, `<=`, `>`, `>=` on any metadata column
-  that `summary` lists. With `=` or `!=` the value may be a comma list, and `null` matches missing
-  values (e.g. `radar_config=null`). Conditions combine with AND.
-- Clip lists start with `#` lines recording the command, the dataset revision and the date.
-
-## Building scenes (`horizon-scene`)
-
-Turns a clip's raw labels into a **scene**: every 0.1 s tick, the ego state and every object that
-exists then, all in one world frame and also relative to the ego's rear axle. The schema is in
-[`tickets/E02-scene/README.md`](tickets/E02-scene/README.md).
-
-```sh
-# Both clips, with offline and online ego poses (the H pipeline uses offline; online is for comparison).
-uv run horizon-scene build --clips-file clips_selected_train.txt --ego-source both
-```
-
-Output, per clip and ego source:
-
-```
-data/scene/<clip_id>/<ego_source>/
-  meta.json          grid (t0_us, n_ticks), ego dimensions and footprint, class groups, rules,
-                     SHA-256 of the raw inputs, code version, build report
-  ego.parquet        one row per tick: pose, yaw, derived velocity / acceleration / yaw rate
-  objects.parquet    one row per (tick, track) where the track exists: world pose, size, derived
-                     motion, pose relative to the ego, sighting age, lidar points in its box and
-                     in_scene (= observed by the lidar)
-```
-
-It needs `egomotion[.offline]`, `obstacle.offline`, `vehicle_dimensions`, `sensor_extrinsics.offline`
-and the lidar in `data/raw/<clip_id>/` (the `scene` preset). The lidar step decodes every spin
-(~20 s per clip and ego source); `--no-lidar` skips it and leaves those columns empty. The build
-stops if two rows of a track less than 20 ms apart disagree.
-
-## Viewing scenes (`horizon-scene view`)
-
-Shows a built scene in Rerun: the scene in 3D on the left, the camera videos on the right with
-the scene's boxes drawn on them. One timeline, `clip_time`, drives all of it.
-
-It first builds the whole recording into `artifacts/scene/<clip_id>/<ego_source>-<options>.rrd`
-(~25 s for b789fab8, ~55 s for b4d979af), then opens it, so the full clip is there at once. The
-next time it reuses that file as long as it is newer than the scene. `--rebuild` builds it again.
-
-```sh
-# The camera videos first (the three Alpamayo uses, ~95 MB for both clips).
-uv run horizon-fetch --clips-file clips_selected_train.txt \
+uv run horizon-fetch --clips b789fab8-41f1-4cf3-b7f8-a8e94939f67d \
     --features camera_front_wide_120fov:video camera_cross_left_120fov:video camera_cross_right_120fov:video
-
-# Build the recording (or reuse it) and open it.
 uv run horizon-scene view --clip b789fab8-41f1-4cf3-b7f8-a8e94939f67d
-
-# Or write it to a file of your choice without opening it (~150-250 MB), and open it later.
-uv run horizon-scene view --clip b789fab8-41f1-4cf3-b7f8-a8e94939f67d --compare --save artifacts/b789fab8.rrd
-uv run rerun artifacts/b789fab8.rrd
 ```
 
-- **Box colors:** boxes are colored by class group (vehicle blue, vru orange, static green) when
-  `in_scene`, and gray when the object exists but the lidar does not see it.
-- **Lidar:** the lidar shows the spin nearest each tick, thinned to every 10th point
-  (`--lidar-every`, `--no-lidar`).
-- **Cameras:** `--cameras` picks the cameras (none for 3D only). `--all-frames` shows all 30 Hz
-  instead of the frame nearest each tick.
-- **Ego sources:** `--compare` adds the other ego source's box and path in red.
-- **Labels and distance:** labels show when you select a box. `--labels` draws them all.
-  `--fade-beyond 30` fades objects more than 30 m from the ego.
+### 2. Compute the horizons and reproduce the report's results
 
-## Tests
+Each command writes into the directory given by `--out`. All but the tube script refuse to overwrite an existing run.
 
 ```sh
-uv run pytest
+# H of the final design (tracking tube + state-aware object model + directional test) on all 1,005 plans.
+uv run python -m scripts.compare_directional_horizons --out results/directional
+
+# Object-region coverage of the adopted model: predicted regions against the labelled futures.
+uv run python -m horizon_pipeline.validation.run_coverage \
+    --protocol configs/object_coverage_candidate_v1.json --out results/coverage
+
+# What limits H: change one subsystem at a time and recompute H and coverage.
+uv run python -m scripts.sweep_horizon_subsystems --out results/subsystem-sweep
+
+# The ego tracking tube: derivation checks against the nonlinear bicycle, controller comparison.
+uv run python -m scripts.t028_ego_tube --out results/ego-tube
 ```
 
-`tests/test_raw_data_checks.py` compares `data/raw/` with the old copies in
-`data/pai_selected_train/`. It is skipped until the data has been fetched.
+`configs/object_coverage_candidate_v1.json` also lists 20 reserved clips for an independent
+evaluation. They have not been used; keep them unseen until the model is final
+(`run_coverage --split reserved_evaluation`).
+
+### 3. The packaged end-to-end runner
+
+One command runs scene → plans → horizons for a list of clips into a fresh directory:
+
+```sh
+uv run horizon-pipeline --clips-file clips_development.txt --out results/e2e
+```
+
+It writes `manifest.json` (configuration, code and input hashes, status of each clip),
+`summary.csv`, and `scene/`, `reference/` and `horizon/` folders. Options:
+
+- `--scenes data/scene` reuses scenes that are already built.
+- `--alpamayo-from <dir>` plans with saved Alpamayo trajectories instead of the recorded path. The
+  input format is described in [`horizon_pipeline/reference/alpamayo.py`](horizon_pipeline/reference/alpamayo.py).
+
+> **Note:** this runner still uses the first, disk-based solver (`method: baseline` in
+> [`configs/horizon.yaml`](configs/horizon.yaml)), kept as a tested reference. The final design runs
+> through the scripts in step 2. Registering it as a runner method is listed as future work in the report.
+
+### 4. Tests
+
+```sh
+uv run python -m pytest -q
+```
+
+There are 245 tests. Use `python -m pytest` rather than plain `pytest`, so that the `scripts`
+package can be imported. The tests that need real data run only once `data/raw/` is filled.
+
+---
+
+## How the pipeline is built
+
+```
+ Hugging Face dataset (pinned revision)
+        │  horizon-catalog   which clips exist and what they contain (index files only)
+        │  horizon-fetch     download the selected features, with checksums
+        ▼
+ data/raw/<clip>/                      raw files, unmodified
+        │  horizon-scene build
+        ▼
+ data/scene/<clip>/<ego_source>/       one world frame, every 0.1 s: ego pose, labelled objects,
+        │                              causal velocities, lidar visibility
+        │  horizon-reference recorded | alpamayo
+        ▼
+ data/reference/<clip>/<ego_source>/<source>/   the plans: one rear-axle path per tick (and sample)
+        │
+        │  H, one per plan, from the scene at the plan's tick only:
+        │    ego tracking tube  ⊕  predicted object regions  →  first possible contact
+        ▼
+ results/<run>/                        horizons.parquet, summary, configuration, hashes
+        │
+        └─ validation: predicted object regions checked against the labelled futures
+```
+
+### Stages and modules (`horizon_pipeline/`)
+
+| Stage | Module | Command | What it does |
+|---|---|---|---|
+| Raw data | `raw/` | `horizon-catalog`, `horizon-fetch` | Browse the dataset's index; download features filtered to each clip, at a pinned revision, recorded in `data/raw/manifest.json`. |
+| Scene | `scene/` | `horizon-scene build`, `horizon-scene view` | Put ego and labelled objects in one world frame on a 10 Hz grid; compute velocities from the past only (backward differences); mark which objects the lidar sees; Rerun viewer with camera videos. |
+| Plans | `reference/` | `horizon-reference` | `recorded`: the path the car actually drove next (stand-in plan). `alpamayo`: import saved model trajectories. |
+| Ego tube | `horizon/tube.py` | — | Closed-loop tracking error of a kinematic bicycle under pure pursuit, with steering delay and lag, localisation and actuation errors, as a zonotope bound per plan step. |
+| Object regions | `horizon/occupancy.py` | — | Predicted region of each road user over time: heading-line, turning and state-aware turning models for vehicles, disks for pedestrians, static objects; follower exclusion. |
+| Contact test | `directional.py` | — | Exact separation between the ego's rotating rectangle (heading uncertain within the tube) and a predicted region. |
+| Horizon runner | `horizon/run.py`, `solver.py`, `cli.py` | `horizon-run` | One H per plan with provenance (baseline solver). |
+| End to end | `pipeline.py` | `horizon-pipeline` | Scene → plans → horizons in a fresh, hashed run directory. |
+| Evaluation | `validation/` | `python -m horizon_pipeline.validation.run_coverage` | Whole-body coverage of predicted regions against labelled futures; case inspection and audits. |
+
+Design rules that hold everywhere:
+
+- **Causal.** The horizon for the plan at tick `t` sees only the data of tick `t`. Only the
+  evaluation, which plays the role of the environment, reads the future.
+- **No tuning on our clips.** Every number in the equations comes from physics, regulation or the
+  literature; the clips are used to find which assumption fails and why, not to fit values.
+- **Traceable.** Every run records its configuration, input and source hashes, and is marked
+  complete only when it finishes.
+
+### Other folders
+
+| Path | Contents |
+|---|---|
+| `configs/` | Runner configuration and the frozen coverage protocols. |
+| `scripts/` | The experiments behind the report's results (see step 2). |
+| `tests/` | Unit and real-data tests. |
+| `verification/` | Lean 4 proofs of parts of the report's mathematics. |
+| `docs/report/` | The detailed report (source and PDF). |
+| `docs/GUIDE.md` | Detailed reference for every command, the scene format and the viewer. |
+| `tickets/` | The history of decisions and experiments, with their evidence. |
+| `old/` | The previous pipeline, kept for reference only. |

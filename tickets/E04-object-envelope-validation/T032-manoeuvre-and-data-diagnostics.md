@@ -2,7 +2,7 @@
 
 **Type:** Task
 **Epic:** E04
-**Status:** todo
+**Status:** done
 **Depends on:** T031
 
 ## Goal
@@ -17,10 +17,10 @@ Explain which assumptions fail and inspect the intersection case before adopting
 - Use the Rerun viewer where available to display the predicted region, labelled future and first exit. Include a reproducible case list.
 
 ## Acceptance criteria
-- [ ] Every failure maps to a record, a case selection and the exact model configuration.
-- [ ] Attribution preserves uncertainty and permits multiple causes.
-- [ ] Manoeuvre tags cannot leak into prediction inputs.
-- [ ] Filtering cannot erase the unfiltered failure totals.
+- [x] Every failure maps to a record, a case selection and the exact model configuration.
+- [x] Attribution preserves uncertainty and permits multiple causes.
+- [x] Manoeuvre tags cannot leak into prediction inputs.
+- [x] Filtering cannot erase the unfiltered failure totals.
 
 ## Outcome
-Pending implementation and evidence.
+Implemented retrospective geometry tags and overlapping state/quality flags in the evaluator, plus `validation/inspect_coverage.py` for exact-envelope figures, Rerun recordings and calibrated camera sheets. `validation/audit_coverage.py` reconstructs all window outcomes from saved offsets. Reviewed an intersection right turn, a highway merging candidate, an adjacent-lane pass and noisy/occluded labels. Exact lane identity and cut-in timing remain uncertain and are recorded as exposure gaps. Raw failures and filtered denominators remain separate. See [findings and case manifest](../../docs/validation/object_coverage_findings.md). The focused occupancy/evaluation/export tests pass, including PNG and Rerun generation.

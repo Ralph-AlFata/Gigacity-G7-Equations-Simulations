@@ -1,0 +1,58 @@
+%======================================================================
+\section{Evaluation method}\label{sec:evaluation}
+Question B asks whether $H$ is right. A wrong $H$ comes from a road user that leaves its predicted region (or an ego
+that leaves its tube) before $H$. We test the object regions directly, because they can be checked on the dataset's
+labelled futures without any plan, and they carry most of the risk.
+
+\subsection{Object-region coverage}
+At every observed snapshot of a labelled object (the \emph{origin}), predict its region from that snapshot alone,
+exactly as the horizon calculator would, and compare it with the object's labelled future on a 0.1\,s grid. The
+evaluator plays the environment, so it may read the future.
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Whole body.} The test is that every corner of the object's future labelled box lies inside the
+    predicted region, not only its centre.
+  \item \textbf{Windows.} A two-second window \emph{succeeds} when every sample is available and contained. It
+    \emph{fails} at the first sample that leaves the region. If truth is missing before any failure (the track ends,
+    the clip ends), the window is \emph{unknown}. Rates are reported over complete windows, with unknowns counted
+    separately.
+  \item \textbf{Two seconds.} This covers the inference times of interest (0.72--2\,s), and almost every $\Hc$ we
+    measured is shorter (Section~\ref{sec:results}).
+  \item \textbf{Population.} 58\,883 vehicle origins on 813 labelled tracks, of which 42\,888 have complete truth through
+    2\,s; 9\,747 pedestrian and rider origins; 380 static ones. Followers are kept: coverage concerns the region, not
+    whether the horizon uses it.
+  \item \textbf{Size.} Each model's median region area at 2\,s is reported next to its failure rate, because a
+    larger region contains more and leaves less free space for the ego.
+\end{itemize}
+The protocol, its parameters and its clip lists are frozen in \texttt{configs/object\_coverage\_candidate\_v1.json}
+and run by \texttt{python -m horizon\_pipeline.validation.run\_coverage}.
+
+\subsection{Validation, not calibration}
+The numbers in the regions come from physics, regulation and the literature (Section~\ref{sec:objects}). Coverage
+is used to find out which assumption fails and why, and to choose between models built from such sources. A
+model that fails is revised for a reason that generalises (a different structure, a missing quantity), never by
+shrinking or widening a number until our clips pass.
+
+\begin{lemma}[Rule of three]\label{lem:three}
+If an event has probability $p$ per independent trial and none occurs in $n$ trials, the 95\% upper confidence bound
+on $p$ solves $(1-p)^n=0.05$; it is approximately $-\ln(0.05)/n\approx3/n$, and $pn\ge3$ implies $(1-p)^n<0.05$.
+\end{lemma}
+\begin{proof}
+The probability of no event in $n$ trials is $(1-p)^n\le e^{-pn}$; it falls to 0.05 at $p\approx\ln(20)/n=2.996/n$, and
+$e^{-3}<0.05$ because $e^3>20$.
+\end{proof}
+Origins of one track a tick apart are strongly correlated, so $n$ counts independent encounters, not origins. Five
+clips can show that an assumption fails often; they cannot show that it fails rarely. The rates below are
+therefore descriptive. Twenty further clips were chosen from metadata alone and set aside, unseen, for an
+independent evaluation of the adopted model.
+
+\paragraph{Calibration with enough data.} With many clips, the regions could be calibrated by split conformal
+prediction~\cite{angelopoulos2023}: score held-out objects by how far they left their predicted region, and widen
+the regions by a quantile of the scores. That guarantees coverage $1-\delta$, but needs about $(1-\delta)/\delta$
+independent examples per group: 999 tracks per group for $\delta=0.1\%$, against about 800 vehicle tracks in total
+today.
+
+\subsection{What is not yet evaluated}
+The full check of $H$ (would the car, following the plan, have touched a real object before $H$?) needs the true
+future of every object, including those not visible at $t$ and those that appear later, and a continuous-time
+contact test between samples. It is specified but not built (Section~\ref{sec:limitations}). The ego tube is checked
+separately, against simulations of the nonlinear bicycle (Section~\ref{sec:tube}).

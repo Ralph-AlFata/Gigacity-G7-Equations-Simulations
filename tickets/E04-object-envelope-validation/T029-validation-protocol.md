@@ -2,7 +2,7 @@
 
 **Type:** Decision
 **Epic:** E04
-**Status:** todo
+**Status:** done
 **Depends on:** T024, T025, T028
 
 ## Goal
@@ -18,11 +18,11 @@ Define what evidence would justify using the vehicle-motion assumptions in a sta
 - Development diagnostics may propose model changes. Freeze the model before evaluating the held-out cohort and record every revision and evaluation exposure.
 
 ## Acceptance criteria
-- [ ] The protocol distinguishes a conditional model claim from empirical coverage and deployment readiness.
-- [ ] Confidence calculations use independent encounters or clip/drive clusters. Overlapping origins and trajectory samples retain their dependence.
-- [ ] Straight motion, curves, cut-ins, lane changes, turns and newly observed vehicles have explicit coverage in the evaluation plan.
-- [ ] A higher H alone cannot satisfy the acceptance criteria.
-- [ ] The 0.3 m position, 0.5 m/s speed and 0.05 rad heading bounds are identified as assumptions requiring checks.
+- [x] The protocol distinguishes a conditional model claim from empirical coverage and deployment readiness.
+- [x] Confidence calculations use independent encounters or clip/drive clusters. Overlapping origins and trajectory samples retain their dependence.
+- [x] Straight motion, curves, cut-ins, lane changes, turns and newly observed vehicles have explicit coverage in the evaluation plan.
+- [x] A higher H alone cannot satisfy the acceptance criteria.
+- [x] The 0.3 m position, 0.5 m/s speed and 0.05 rad heading bounds are identified as assumptions requiring checks.
 
 ## Outcome
-Pending implementation and evidence.
+Protocol v1 is frozen in [docs/validation/object_envelope_protocol.md](../../docs/validation/object_envelope_protocol.md) and [configs/object_coverage_v1.json](../../configs/object_coverage_v1.json). The existing five clips remain development data. Twenty disjoint eligible clips were reserved from the pinned cached catalog using a deterministic hash order before outcome inspection. Available metadata has no drive ID, so independent-drive confirmation is unresolved. The provisional 1%/95% threshold is a research screening choice. Deployment targets remain unresolved.

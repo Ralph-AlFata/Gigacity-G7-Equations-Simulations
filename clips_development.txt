@@ -1,0 +1,7 @@
+# The five development clips used for every result in docs/report (dataset revision 39414de6f0ab867238ad6a0299fcd18b26081b42).
+# Same list as "development_clips" in configs/object_coverage_candidate_v1.json.
+23958e60-dbf9-41fa-b927-53960a114276
+b4d979af-254e-4bc0-afdd-3a36531f4540
+b6cb8b12-8b36-49c2-8609-63c4e2958e28
+b789fab8-41f1-4cf3-b7f8-a8e94939f67d
+ca823746-c767-48d9-bc0d-008ce50f6497

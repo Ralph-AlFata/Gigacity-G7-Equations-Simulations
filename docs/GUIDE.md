@@ -1,14 +1,9 @@
 # Pipeline guide
 
-What the pipeline does so far (tickets T001–T008 and T010), how to run it, and what each part produces.
-The README has the command reference. This guide explains how the pieces fit together.
-
-**Status (2026-11-04):**
-- E01 (raw data) is done.
-- E02 (scenes) is done through T008. T010 (the Rerun viewer) is in review.
-- Still to come:
-  - T009: derived ego motion vs online egomotion.
-  - E03: references, the H solver and the replay.
+Detailed reference for every command, the scene format and the viewer.
+Start with the [README](../README.md) for setup, the end-to-end run, how to reproduce the report's
+results and how the pipeline is built; the design and results are in the
+[detailed report](report/system_report.pdf).
 
 ---
 
@@ -43,7 +38,7 @@ ego car is and which objects are around it and actually visible. So far the pipe
      reference.parquet  one row per (plan tick, sample, step): the planned rear-axle path
           │
           ▼
- (next) H solver / replay (E03)
+ horizon-run → baseline horizons (the final design runs from scripts/, see the README)
 ```
 
 ---
@@ -94,7 +89,8 @@ uv run horizon-run --clips-file clips_selected_train.txt --ego-source both --ref
 uv run pytest
 ```
 
-Our two clips are listed in `clips_selected_train.txt`:
+These examples use the two clips listed in `clips_selected_train.txt` (the report's five development
+clips are in `clips_development.txt`; use that file instead to reproduce its results):
 - `b789fab8-41f1-4cf3-b7f8-a8e94939f67d`
 - `b4d979af-254e-4bc0-afdd-3a36531f4540`
 
@@ -617,7 +613,6 @@ scripts/              one-off spike scripts that print the evidence quoted in ti
   t024_worked_examples.py     the worked examples of the revised derivation (T024)
 tests/                pytest; synthetic tests always run, real-data tests need data/raw/
 configs/              horizon.yaml: the parameters of the H equations
-docs/derivation/      horizon_derivation.tex: the revised derivation of H (T024, for review)
 tickets/              the project tracker (epics, tickets, decisions, evidence)
 old/                  the previous pipeline, reference only
 data/                 not in git: raw/, scene/, reference/, clip_lists/

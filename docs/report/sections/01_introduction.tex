@@ -1,0 +1,91 @@
+%======================================================================
+\section{Introduction}\label{sec:system}
+
+\subsection{The setting}
+Driving is moving towards vision-language-action models, which reason about a scene in language and output a
+trajectory. The model used here, Alpamayo~1.5, has 10B parameters: an 8.2B vision-language backbone and a 2.3B
+diffusion action expert~\cite{alpamayo}. It reads four cameras (four frames each, 0.4\,s) and the vehicle's recent
+trajectory, and returns a \emph{plan}: 64 waypoints spaced 0.1\,s apart, that is 6.4\,s of future motion. Such a model is
+too large for the vehicle's own computer, so we consider several vehicles that share one inference server. One
+inference takes about 2\,s on an A40 GPU and 0.72\,s (median, end to end) on an H100 with vLLM-Omni.
+
+A vehicle acts at 10\,Hz, much faster than plans arrive. It does not need a fresh plan every 100\,ms, because it can
+keep following its latest plan while the server computes the next one. The question is how long it can do so
+safely. When a vehicle receives a plan, it computes a number $H$ (seconds) that says how long this plan stays
+usable. Its next request carries the \emph{deadline} $t+H$, and the server's scheduler uses the deadlines to order
+the requests of all vehicles. A vehicle in a tight spot (small $H$) is served before a vehicle on an empty road
+(large $H$).
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1.6cm,y=1cm,>=Latex]
+  \draw[->] (0,0) -- (7.4,0) node[right] {time};
+  \foreach \x/\l in {0.5/$t$, 4.3/$t+H$} {\draw (\x,0.12) -- (\x,-0.12) node[below] {\l};}
+  \draw[thick,blue!60!black] (0.5,0.5) -- (6.9,0.5) node[right,black] {plan (6.4\,s)};
+  \draw[very thick,green!50!black] (0.5,0.95) -- (4.3,0.95) node[midway,above,black] {usable: no contact possible};
+  \draw[->,thick] (0.5,-1.3) node[below,align=center] {plan received; $H$ computed once;\\ next request sent with deadline $t+H$} -- (0.5,-0.65);
+  \draw[->,thick] (4.3,-1.3) node[below,align=center] {new plan needed;\\ if absent, the on-board\\ safety layer acts} -- (4.3,-0.65);
+\end{tikzpicture}
+\caption{One plan's life. $H$ is computed once, on receipt, and never updated while the plan is followed.}
+\label{fig:timeline}
+\end{figure}
+
+\subsection{The decisions that define $H$}\label{sec:defining-decisions}
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Once per plan.} $H$ is computed when the plan is received, at time $t$, and never updated while
+    the plan is followed. When the server returns several samples (alternative plans), each gets its own $H$.
+  \item \textbf{Causal.} $H$ may only use what the vehicle knows at $t$: the objects it sees at $t$ and their motion
+    estimated from the past.
+  \item \textbf{Contact.} $H$ is the first time at which a contact with a known object \emph{becomes possible}
+    under stated assumptions about how the ego vehicle and the objects move. We call it the contact horizon $\Hc$.
+  \item \textbf{An on-board safety layer exists.} A separate, fast system runs continuously on the vehicle. It
+    monitors the surroundings, detects hazards and applies any emergency manoeuvre needed between two inference
+    runs. Because of it, the deadline does not need to leave time for braking (Section~\ref{sec:safety-layer}).
+  \item \textbf{Followers are excluded.} A vehicle entirely behind the ego and heading the same way is responsible
+    for keeping its distance, as in RSS~\cite{rss2017} (Assumption~\ref{ass:a2}).
+  \item \textbf{Capped.} A plan covers 6.4\,s, so $H\le\Tcap=\min(\text{plan's remaining duration},\,6.4\,\text{s})$.
+    A plan that is clear over its whole length gets $H=\Tcap$ and is marked \emph{capped}.
+  \item \textbf{No tuning on our data.} Every numerical bound comes from physics, regulation or published
+    measurements, or is an explicit assumption. The recorded data decide only the structure of the equations and
+    then test the result (Section~\ref{sec:objects}).
+\end{enumerate}
+
+\subsection{Two requirements, two questions}
+We want $H$ to be
+\begin{description}[leftmargin=*]
+  \item[(R1) safe:] if the stated assumptions about the ego and the other road users hold, no contact with an
+    object known at $t$ happens before $t+H$;
+  \item[(R2) useful:] subject to (R1), as long as possible. $H=0$ everywhere would be safe and useless.
+\end{description}
+On recorded driving data we ask two questions:
+\begin{description}[leftmargin=*]
+  \item[A. How long is $H$?] Its distribution over many plans, and in particular the share of plans with $H$ below
+    the inference time, which the server cannot meet even when it serves this vehicle first.
+  \item[B. Do the assumptions hold?] (R1) follows from the definition whenever the regions' assumptions hold, so
+    the assumptions must be checked against what really happened. We measure how often the labelled future body
+    of each object leaves its predicted region (Section~\ref{sec:evaluation}).
+\end{description}
+
+\subsection{What $H$ is made of}
+Everything below serves one comparison, repeated for every future instant $\tau\in[0,\Tcap]$:
+\[
+\underbrace{\Ego(\tau)}_{\text{where the ego can be}}\ \cap\ \underbrace{\Ohat_k(\tau)}_{\text{where object $k$ can be}}\ \overset{?}{=}\ \emptyset .
+\]
+$H$ is the first $\tau$ at which the answer becomes ``no'' for some object. This requires three ingredients:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item a model of the ego vehicle, to build $\Ego(\tau)$ (Section~\ref{sec:ego});
+  \item a model of each other road user, to build $\Ohat_k(\tau)$ (Section~\ref{sec:objects});
+  \item a test of whether two such regions touch (Section~\ref{sec:geometry}).
+\end{enumerate}
+
+\subsection{Structure of the report}
+Section~\ref{sec:data} describes the data, frames and the rule that keeps calculations causal.
+Section~\ref{sec:geometry} collects the planar geometry. Sections~\ref{sec:ego} and~\ref{sec:objects} derive the
+ego's tracking tube and the regions of other road users. Section~\ref{sec:horizon} defines $\Hc$, proves its
+guarantee and explains its computation, and Section~\ref{sec:safety-layer} gives the role of the safety layer.
+Section~\ref{sec:implementation} describes how the pipeline is built, Section~\ref{sec:evaluation} how it is
+evaluated, and Section~\ref{sec:results} the results. Section~\ref{sec:limitations} lists the limitations and the
+future work. The appendices give the notation, every parameter with its source, and a map of the code.
+
+The mathematics is also checked by machine: the Lean~4 proofs in \texttt{verification/} cover the lemmas,
+propositions and the tube theorem marked there (Appendix~\ref{app:code}).

@@ -8,7 +8,7 @@
 
 The completed baseline runner (T014), revised derivation (T024), tracker experiments (T025), report (T026), existing verification artifacts (T027) and ego tube (T028) form the consolidated research foundation. Completion refers to their delivered code and report scope. Object-side validity and system readiness are assessed through [the validation roadmap](../VALIDATION_ROADMAP.md).
 
-The baseline equations below document the historical comparison. The revised models currently run in research scripts. T030 and T035 package and integrate them. T015, T016, T017 and T019 retain their IDs and now specify the shared revised-model evaluation.
+The baseline equations below document the historical comparison. T030 now packages shared occupancy formulas. The revised horizon still runs through research scripts, with T035 integrating it. T015, T016, T017 and T019 retain their IDs and now specify the shared revised-model evaluation.
 
 ## Original goal
 **What H is for (T023):** in a real system, the car computes H once, when it receives a plan from
@@ -116,7 +116,7 @@ comparable with Alpamayo's.
 | T016 | Experiment | Horizon usefulness and nominal contact experiment | todo |
 | T017 | Task | Inspect occupancy envelopes, horizons and contact in Rerun | todo |
 | T018 | Decision | What the truth check validates | done |
-| T019 | Experiment | Measure full-body object-envelope coverage | todo |
+| T019 | Experiment | Measure full-body object-envelope coverage | done |
 | T023 | Decision | What H means: once per plan on receipt, checked against the true future | done |
 | T024 | Spike | A revised derivation of H | done |
 | T025 | Spike | Tracker (pure-pursuit) models for the ego tube and other drivers | done |
@@ -126,4 +126,4 @@ comparable with Alpamayo's.
 
 ## Next milestones
 
-E04 coordinates full-body coverage through T019. E05 coordinates numerical geometry, revised integration and contact evaluation through T015–T017. E06 covers Runpod snapshot generation and Alpamayo evaluation. E07 covers ego control, receipt-time semantics and serving readiness. See [the roadmap](../VALIDATION_ROADMAP.md) for dependency order.
+T019 completed the first E04 development coverage run, with a decision to revise before adoption. T048–T050 address the remaining state-estimation and independent-evaluation requirements. E05 coordinates numerical geometry, revised integration and contact evaluation through T015–T017. E06 covers Runpod snapshot generation and Alpamayo evaluation. E07 covers ego control, receipt-time semantics and serving readiness. See [the roadmap](../VALIDATION_ROADMAP.md) for dependency order.

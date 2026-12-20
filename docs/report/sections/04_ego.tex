@@ -6,8 +6,8 @@ Collapse each axle to one wheel in the middle: the rear wheel at $p$ (the rear-a
 $f=p+W\,h(\theta)$, where $\theta$ is the car's heading and $W=2.730$\,m the wheelbase. The front wheel is steered by
 an angle $\delta$ relative to the body.
 
-\paragraph{No tyre slip.} The model assumes each wheel rolls along the direction it points. This is the assumption
-for urban driving (decided 25 November). Human drivers keep the lateral acceleration below about 4\,m/s$^2$ (Bosetti
+\paragraph{No tyre slip.} The model assumes each wheel rolls along the direction it points. This is the standard assumption
+for urban driving. Human drivers keep the lateral acceleration below about 4\,m/s$^2$ (Bosetti
 et al.\ 2014), and UN R79 caps automated lane keeping at 3\,m/s$^2$. Both are well below the friction limit of a dry
 road (8.5--10.6\,m/s$^2$ with ABS, Miller et al.\ 2023), so the tyres work far from saturation.
 
@@ -40,23 +40,12 @@ curvature $\kappa_{\mathrm{ref}}(s)$ are therefore estimated from the plan's poi
 over $\pm2$\,m of arc length. The fit uses a smooth (tricube) weight and is one-sided at the ends, so it changes
 continuously along the path and is unbiased at the start.
 
-\subsection{The baseline's answer: open loop}
-The baseline bounds the position error by integrating the velocity mismatch:
-\begin{equation}\label{eq:mismatch}
-\dot e_p=v\,h(\theta)-\vref h(\psiref)=(v-\vref)h(\theta)+\vref\big(h(\theta)-h(\psiref)\big),\qquad
-\|\dot e_p\|\le|e_v|+2\vref|\sin(e_\theta/2)|
-\end{equation}
-by Lemma~\ref{lem:chord}. If $|e_v|\le\bar e_v$ and $|e_\theta|\le\bar e_\theta$ hold for all time, and $\|e_p(0)\|\le\rho_0$,
-integration gives
-\[
-\|e_p(\tau)\|\le\rho_0+\bar q\,\tau,\qquad \bar q=\bar e_v+2\bar v_{\mathrm{ref}}\sin(\bar e_\theta/2).
-\]
-With the configuration ($\rho_0=0.2$\,m, $\bar e_v=0.3$\,m/s, $\bar e_\theta=0.05$\,rad) at 10\,m/s this is $\bar q=0.80$\,m/s
-and 5.3\,m after 6.4\,s. The bound is correct, but it describes a car that \emph{nobody steers}: the errors persist and
-their effect accumulates. A real car has a controller whose whole job is to bring the errors back to zero, so the
-right object is a closed-loop tube.
-
 \subsection{From the rear axle to the whole body}
+The norm is convex, so its maximum over the footprint is at a corner. The distance from the rear axle to the farthest
+point of the body is
+\begin{equation}\label{eq:RF}
+R_F=\max_{r\in F_e}\|r\|=\sqrt{3.656^2+0.9995^2}=3.790\ \text{m}.
+\end{equation}
 \begin{lemma}[Ego body under tracking error]\label{lem:ego}
 Let the rear axle be within $\bar e_s$ of the plan's position along the plan's heading and within $\bar e$ across
 it, and let the heading error be at most $\bar e_\theta\le\pi$. Then every point of the true body lies in the footprint
@@ -71,11 +60,13 @@ is at most $2\sin(\bar e_\theta/2)\|r\|\le2R_F\sin(\bar e_\theta/2)$, in any dir
 \end{proof}
 With a single isotropic bound $\rho_p$ on the position error, the enlargement is
 $\rho=\rho_p+2R_F\sin(\bar e_\theta/2)$; with the configuration's $\rho_p=0.2$\,m and $\bar e_\theta=0.05$\,rad,
-$\rho=0.2+2\cdot3.790\cdot\sin0.025=0.389$\,m. This constant was the revised derivation's placeholder (T024). The rest
-of this section derives the bounds $\bar e(\tau)$ and $\bar e_\theta(\tau)$ instead, from the closed loop.
+$\rho=0.2+2\cdot3.790\cdot\sin0.025=0.389$\,m. Such a constant is an assumption about the controller. The rest of this
+section derives the bounds $\bar e(\tau)$ and $\bar e_\theta(\tau)$ instead, from a model of the closed loop.
 
-\paragraph{In the replay, the tube is never tested.} On our data the ``car'' follows the plan exactly (it \emph{is} the
-plan), so the tube only makes $H$ more conservative. The safety check uses no tube (T018, T023).
+\paragraph{In the replay, the tube is never exercised.} With recorded plans the vehicle follows its own path exactly
+(the plan \emph{is} its path), so the tube only makes $H$ more conservative. It matters once a controller follows a
+plan that the vehicle did not drive, which is what the closed-loop simulation of Section~\ref{sec:limitations} will
+test.
 
 \subsection{The closed loop}\label{sec:tube}
 The car is modelled as a chain of four modules. Each can be replaced when the real system is known:
@@ -180,7 +171,7 @@ actuation $w_a$ & 0.0019\,m$^{-1}$ & $3^\circ$ steering-wheel tracking error of 
 \end{tabular}
 \end{center}
 
-\paragraph{How the localisation error evolves (an assumption, D7).} No source gives the time structure of the
+\paragraph{How the localisation error evolves (an assumption).} No source gives the time structure of the
 localisation error. Two models are offered:
 \begin{itemize}[leftmargin=*,nosep]
   \item \emph{white} (default, the worst case): the error may jump anywhere in its box at every step;
@@ -298,9 +289,16 @@ linearisation margin, Lemma~\ref{lem:ego} gives the footprint at the plan's pose
 The along-track error (speed tracking) is not modelled yet. It keeps the constant $\rho_{\mathrm{lon}}=0.2$\,m as an assumption;
 a longitudinal module, built the same way, is the natural next step.
 
-\paragraph{What the tube is worth.} On all plans, the median $\Hc$ is 0.95\,s with the default tube (pure pursuit
-$k=1.0$\,s, Xu steering, white noise at Reid's bounds, with the margin), against 1.25\,s with the old constant 0.389\,m
-and 1.60\,s with no tube at all. The comparison across controllers and noise models is in Table~\ref{tab:tube-hc}.
+\paragraph{Exact rotation instead of padding.} Equation~\eqref{eq:ego-region} pads the footprint by the full chord
+$2R_F\sin(\cdot)$ in both directions. The implementation instead uses the exact support of the rotating footprint
+(Lemma~\ref{lem:dirsupport}) and adds only $\rho_{\mathrm{lon}}$ along and $1.2\,\bar e_k$ across the heading. This region is
+contained in the padded one, so every guarantee carries over, and it removes artificial overlaps in front of and
+behind the vehicle (Section~\ref{sec:res-directional}).
+
+\paragraph{What the tube is worth.} With the heading-line object model, the median $\Hc$ is 0.95\,s with the default
+tube (pure pursuit $k=1.0$\,s, Xu steering, white noise at Reid's bounds, with the margin), against 1.25\,s with a
+constant 0.389\,m allowance and 1.60\,s with no tube at all. The comparison across controllers and noise models is in
+Table~\ref{tab:tube-hc}.
 
 \paragraph{When the real system is known.} Each module is replaced independently:
 \begin{itemize}[leftmargin=*,nosep]
