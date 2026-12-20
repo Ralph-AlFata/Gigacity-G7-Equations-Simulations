@@ -12,7 +12,7 @@ exclusion (Assumption~\ref{ass:a2}). Coverage uses the protocol of Section~\ref{
 \toprule
 Vehicle model & Failures / 42\,888 & Rate & Area at 2\,s & $\Hc=0$ \\
 \midrule
-Heading-line (Model 1) & 4\,563 & 10.64\% & 59.0\,m$^2$ & 4.0\% \\
+Heading-line (Model 1) & 4\,563 & 10.64\% & 59.0\,m$^2$ & 4.28\% \\
 Turning, foreseeable bounds (Model 2) & 432 & 1.01\% & 321.0\,m$^2$ & 4.18\% \\
 Turning, physical bounds & 277 & 0.65\% & 546.8\,m$^2$ & 5.17\% \\
 State-aware, $\eps_v=0.5$\,m/s & 88 & 0.205\% & 392.2\,m$^2$ & 4.48\% \\
@@ -71,14 +71,14 @@ They rarely limit the horizon (removing them changes no plan's $\Hc$), but the c
 \toprule
 Vehicle model & $\Hc=0$ & median & mean & below 1.2\,s & below 2.0\,s \\
 \midrule
-Heading-line & 4\% & 0.95 & 1.21 & 57\% & 76\% \\
-Turning, physical bounds & 5.2\% & 0.55 & 0.73 & 74\% & 99\% \\
-State-aware ($\eps_v=1$), padded ego & 5.1\% & 0.60 & 0.80 & -- & 96.8\% \\
+Heading-line & 4.3\% & 0.95 & 1.21 & 57\% & 76\% \\
+Turning, physical bounds & 5.2\% & 0.55 & 0.73 & 74\% & 98.6\% \\
+State-aware ($\eps_v=1$), padded ego & 5.1\% & 0.60 & 0.80 & 74\% & 96.8\% \\
 \textbf{State-aware ($\eps_v=1$), directional test (final)} & \textbf{4.9\%} & \textbf{0.60} & \textbf{0.82} & \textbf{72\%} & \textbf{96.6\%} \\
 \bottomrule
 \end{tabular}
 \caption{$\Hc$ [s] on the 1\,005 plans for each vehicle model, with the default ego tube. Sources:
-\texttt{t028\_ego\_tube.py}, \texttt{t049\_revision\_horizons.py}, \texttt{compare\_directional\_horizons.py}
+\texttt{t049\_revision\_horizons.py} (\texttt{results/t049-horizons-v1}), \texttt{compare\_directional\_horizons.py}
 (\texttt{results/directional-final-v1}).}
 \label{tab:hc}
 \end{table}

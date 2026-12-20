@@ -31,8 +31,9 @@ stopped rear gives
 which is $(4-0.689+0.6125-2)/4=0.481$\,s for the car-following example of Section~\ref{sec:horizon}, against
 $\Hc=0.981$\,s.
 
-\paragraph{On our data.} We measured $\Hr$ once, with the heading-line object model and an earlier, disk-based
-version of the solver (\texttt{t026\_report\_numbers.py}, part 3). $\Hr$ was 0 for 64\% of the 1\,005 plans, against 6\% for
+\paragraph{On our data.} We measured $\Hr$ once, with the heading-line object model, the box geometry of
+Section~\ref{sec:geometry} and a constant ego allowance $\rho=0.389$\,m in place of the derived tube
+(\texttt{t026\_report\_numbers.py}, part 3). $\Hr$ was 0 for 64\% of the 1\,005 plans, against 6\% for
 $\Hc$ in the same run. The stop it asks for is long (2.5\,s from 10\,m/s, 5.5\,s from 22\,m/s), and over
 that window the predicted regions of nearby road users grow wider than the gaps real traffic keeps. The objects that
 make $\Hr=0$ are mostly vehicles in the next lane in the same direction (48\% of these plans), stopped vehicles (19\%),

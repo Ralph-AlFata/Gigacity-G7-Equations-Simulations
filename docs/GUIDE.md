@@ -89,7 +89,8 @@ uv run horizon-run --clips-file clips_selected_train.txt --ego-source both --ref
 uv run pytest
 ```
 
-Our two clips are listed in `clips_selected_train.txt`:
+These examples use the two clips listed in `clips_selected_train.txt` (the report's five development
+clips are in `clips_development.txt`; use that file instead to reproduce its results):
 - `b789fab8-41f1-4cf3-b7f8-a8e94939f67d`
 - `b4d979af-254e-4bc0-afdd-3a36531f4540`
 
