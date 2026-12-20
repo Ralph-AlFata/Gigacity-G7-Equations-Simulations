@@ -23,4 +23,11 @@ Run the revised object regions and T028 ego tube through the existing one-H-per-
 - [ ] Regression differences from T028 are explained and saved.
 
 ## Outcome
-Pending implementation and evidence.
+Runner integration remains pending. A 2 December precursor experiment implements
+directional ego-footprint support in `horizon_pipeline/directional.py` and compares
+it using `scripts/compare_directional_horizons.py`. With the frozen object candidate
+and unchanged uncertainty allowances, 272/1,005 horizons improve relative to the
+per-clip-radius-corrected baseline, none worsen, and mean H increases by 0.0226 s.
+The median remains 0.60 s. Historical fixed-radius padding was too small on two
+vehicle platforms. This experiment does not complete T034 or the acceptance criteria
+above; see [the research record](../../docs/validation/object_revision_research.md#removing-avoidable-ego-geometry-padding).

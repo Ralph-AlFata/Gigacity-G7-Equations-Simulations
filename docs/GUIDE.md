@@ -1,14 +1,18 @@
 # Pipeline guide
 
-What the pipeline does so far (tickets T001–T008 and T010), how to run it, and what each part produces.
+How to run the pipeline and what each part produces.
 The README has the command reference. This guide explains how the pieces fit together.
 
-**Status (2026-11-04):**
-- E01 (raw data) is done.
-- E02 (scenes) is done through T008. T010 (the Rerun viewer) is in review.
-- Still to come:
-  - T009: derived ego motion vs online egomotion.
-  - E03: references, the H solver and the replay.
+**Status (2026-12-02):** Raw data, scenes, reference import, the baseline horizon runner,
+and ego-tube experiments are implemented. Object-envelope development selected a
+provisional state-aware candidate. Revised horizon integration, contact validation,
+and Runpod generation remain open; see [the roadmap](../tickets/VALIDATION_ROADMAP.md).
+
+For a local end-to-end baseline run, use
+`.venv/bin/python -m horizon_pipeline.pipeline --clips-file clips_selected_train.txt --out results/local-e2e`.
+It rebuilds from fetched raw inputs with lidar and writes isolated scenes, references,
+horizon tables, a summary and a completion/failure manifest. See the
+[README](../README.md#local-end-to-end-run) for existing-scene and model-import options.
 
 ---
 
@@ -43,7 +47,7 @@ ego car is and which objects are around it and actually visible. So far the pipe
      reference.parquet  one row per (plan tick, sample, step): the planned rear-axle path
           │
           ▼
- (next) H solver / replay (E03)
+ horizon-run → baseline horizons; contact replay remains pending
 ```
 
 ---
@@ -617,7 +621,6 @@ scripts/              one-off spike scripts that print the evidence quoted in ti
   t024_worked_examples.py     the worked examples of the revised derivation (T024)
 tests/                pytest; synthetic tests always run, real-data tests need data/raw/
 configs/              horizon.yaml: the parameters of the H equations
-docs/derivation/      horizon_derivation.tex: the revised derivation of H (T024, for review)
 tickets/              the project tracker (epics, tickets, decisions, evidence)
 old/                  the previous pipeline, reference only
 data/                 not in git: raw/, scene/, reference/, clip_lists/

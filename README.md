@@ -8,7 +8,7 @@ previous pipeline, for reference only.
 
 The completed runner, revised horizon experiments, tracker study, report and ego tube are consolidated on main. Start with [the validation roadmap](tickets/VALIDATION_ROADMAP.md) for the next work. Object-envelope coverage and nominal contact validation come first, followed by the Runpod Alpamayo trajectory campaign and controller/serving experiments.
 
-Read [the system report](docs/report/system_report.tex) for the model and its assumptions, [the command guide](docs/GUIDE.md) for existing entry points, and [the tracker](tickets/README.md) for ticket status. Revised box horizons currently run in research scripts. T030 packages shared occupancy models, and T035 plans revised horizon integration. The [first object-envelope validation findings](docs/validation/object_coverage_findings.md) report a development decision to revise the current assumptions before adoption. The [revision experiments](docs/validation/object_revision_research.md) now identify a provisional state-aware candidate with improved development coverage and quantify its planning cost.
+Read [the command guide](docs/GUIDE.md) for existing entry points and [the tracker](tickets/README.md) for ticket status. Revised box horizons currently run in research scripts. T030 packages shared occupancy models, and T035 plans revised horizon integration. Object-envelope validation led to a decision to revise the first assumptions, and the revision experiments identify a provisional state-aware candidate with improved development coverage and a quantified planning cost.
 
 ## Setup
 
@@ -18,6 +18,41 @@ uv sync
 
 Put a Hugging Face token with access to `nvidia/PhysicalAI-Autonomous-Vehicles` in `.env`
 (`HF_TOKEN=…` or `HUGGING_FACE_KEY=…`). It is read, never printed.
+
+## Local end-to-end run
+
+After fetching the `scene` inputs, one command rebuilds scenes with lidar, creates
+recorded references, and computes baseline horizons. It writes into a **new** directory,
+preserving existing data and research runs:
+
+```sh
+.venv/bin/python -m horizon_pipeline.pipeline \
+    --clips-file clips_selected_train.txt --out results/local-e2e
+# After uv sync, the same command is available as horizon-pipeline.
+```
+
+Inspect `results/local-e2e/summary.csv` and `manifest.json`. The manifest is marked
+complete only after every clip has exactly one finite, bounded horizon per reference
+sample. It records failed stages, configuration, source hashes, and output checksums.
+Scenes, references, and horizon tables live under `scene/`, `reference/`, and `horizon/`
+inside the run directory; each stage retains its input provenance.
+
+Use `--scenes data/scene` to reuse existing scenes explicitly. Missing lidar visibility
+is rejected. To process actual model outputs, add `--alpamayo-from /path/to/snapshots`
+and select the matching `--ego-source offline` or `online`. The input contract is in
+[`alpamayo.py`](horizon_pipeline/reference/alpamayo.py); every sample is imported and solved.
+
+This command runs the baseline research pipeline. Recorded references use the ego's
+future path. Model inference on Runpod, revised-model integration, and continuous-time
+contact validation remain pending; successful execution is not a safety-validation result.
+
+Verified on 2 December 2026: all five development clips rebuilt from local raw data
+with lidar, producing 1,005 baseline horizons in `results/end-to-end-20261202/`.
+Reusing those fresh scenes produced identical horizon tables in
+`results/end-to-end-20261202-verified/`; all saved reference/result checksums were
+verified. Baseline median H was 0.285 s (b789fab8), 2.141 s (ca823746), and zero
+on the other three clips. These baseline measurements are separate from the revised
+candidate's 0.60 s median reported in the development research.
 
 ## Fetching raw data (`horizon-fetch`)
 

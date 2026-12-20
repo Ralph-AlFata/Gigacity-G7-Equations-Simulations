@@ -55,3 +55,17 @@ hf_cache/
 
 # --- Notebooks shared for reading, not part of the pipeline ---
 Untitled*.ipynb
+
+# --- LaTeX reports and validation write-ups (kept locally, not tracked) ---
+docs/final_report/
+docs/report/
+docs/derivation/
+docs/validation/
+# LaTeX build output anywhere
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.out
+*.toc
+*.synctex.gz
