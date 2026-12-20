@@ -182,7 +182,9 @@ coverage failure rate; the variants that lengthen the horizon most are the ones 
 
 %----------------------------------------------------------------------
 \subsection{Against the inference time}
-Alpamayo's end-to-end latency is 0.72\,s (median, H100 with vLLM-Omni) to about 2\,s (A40). With the final design,
+Alpamayo's end-to-end latency is 0.72\,s (median, H100 with vLLM-Omni) to about 2\,s (A40). The 0.72\,s run hashed
+its inputs, which skips preparation for repeated inputs; live camera frames change at every request, so live
+latency could be higher. With the final design,
 55\% of plans have $\Hc$ below 0.72\,s, 72\% below 1.2\,s and 97\% below 2\,s. A deadline at $t+\Hc$ is therefore tight
 for most requests, which is what the scheduler has to work with: requests from vehicles in dense traffic must be
 served first, and plans that cannot be met fall to the safety layer (Section~\ref{sec:safety-layer}). The horizon is
